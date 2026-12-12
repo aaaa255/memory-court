@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 1,
+  "id": "release-fork",
+  "defaultLocale": "en",
+  "title": {"en": "Ship v2.0.0?", "zh": "发不发 v2.0.0？"},
+  "summary": {"en": "Three people repeat one green CI result. The CI service then withdraws it.", "zh": "三个人都说 CI 绿了，但他们都在引用同一次运行。随后 CI 服务撤回了结果。"},
+  "tags": [
+    "echo",
+    "retraction",
+    "open-source"
+  ],
+  "actors": [
+    {
+      "id": "ci",
+      "kind": "system",
+      "name": {"en": "CI", "zh": "CI 服务"}
+    },
+    {
+      "id": "docs-bot",
+      "kind": "system",
+      "name": {"en": "Docs Bot", "zh": "文档机器人"}
+    },
+    {
+      "id": "rin",
+      "kind": "person",
+      "name": {"en": "Rin", "zh": "Rin"},
+      "role": {"en": "Release lead", "zh": "发版负责人"},
+      "interestedIn": [
+        "compat_v2"
+      ]
+    },
+    {
+      "id": "max",
+      "kind": "person",
+      "name": {"en": "Max", "zh": "Max"},
+      "role": {"en": "Contributor", "zh": "贡献者"}
+    },
+    {
+      "id": "kai",
+      "kind": "person",
+      "name": {"en": "Kai", "zh": "Kai"},
+      "role": {"en": "Tester", "zh": "测试人员"}
+    },
+    {
+      "id": "lee",
+      "kind": "person",
+      "name": {"en": "Lee", "zh": "Lee"},
+      "role": {"en": "Maintainer", "zh": "维护者"}
+    }
+  ],
+  "claims": [
+    {
+      "id": "compat_v2",
+      "scope": "v2.0.0",
+      "label": {"en": "Compatibility tests", "zh": "兼容测试"},
+      "values": [
+        {
+          "id": "pass",
+          "label": {"en": "Pass", "zh": "通过"}
+        },
+        {
+          "id": "fail",
+          "label": {"en": "Fail", "zh": "失败"}
+        }
+      ]
+    },
+    {
+      "id": "docs_v2",
+      "scope": "v2.0.0",
+      "label": {"en": "Documentation checks", "zh": "文档检查"},
+      "values": [
+        {
+          "id": "pass",
+          "label": {"en": "Pass", "zh": "通过"}
+        },
+        {
+          "id": "fail",
+          "label": {"en": "Fail", "zh": "失败"}
+        }
+      ]
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "e1",
+      "actorId": "ci",
+      "type": "record",
+      "text": {"en": "Run #1842: all 412 compatibility tests passed.", "zh": "#1842 运行结果：412 项兼容测试全部通过。"},
+      "claimId": "compat_v2",
+      "valueId": "pass",
+      "sourceId": "ci-1842"
+    },
+    {
+      "id": "e2",
+      "actorId": "docs-bot",
+      "type": "record",
+      "text": {"en": "The documentation build passed.", "zh": "文档构建通过。"},
+      "claimId": "docs_v2",
+      "valueId": "pass",
+      "sourceId": "docs-77"
+    },
+    {
+      "id": "e3",
+      "actorId": "lee",
+      "type": "statement",
+      "text": {"en": "I previewed the v2.0.0 docs separately. All required pages rendered.", "zh": "我单独预览了 v2.0.0 的文档，所有必需页面都正常显示。"},
+      "claimId": "docs_v2",
+      "valueId": "pass",
+      "basis": {
+        "type": "observed"
+      }
+    },
+    {
+      "id": "e4",
+      "actorId": "rin",
+      "type": "statement",
+      "text": {"en": "CI is green. Let's ship today.", "zh": "CI 绿了，今天发吧。"},
+      "claimId": "compat_v2",
+      "valueId": "pass",
+      "basis": {
+        "type": "heard",
+        "from": "e1"
+      }
+    },
+    {
+      "id": "e5",
+      "actorId": "max",
+      "type": "statement",
+      "text": {"en": "Rin says the compatibility tests passed.", "zh": "Rin 说兼容测试通过了。"},
+      "claimId": "compat_v2",
+      "valueId": "pass",
+      "basis": {
+        "type": "heard",
+        "from": "e4"
+      }
+    },
+    {
+      "id": "e6",
+      "actorId": "kai",
+      "type": "statement",
+      "text": {"en": "I read the #1842 log. All 412 tests passed.", "zh": "我看了 #1842 的日志，412 项测试都过了。"},
+      "claimId": "compat_v2",
+      "valueId": "pass",
+      "basis": {
+        "type": "observed",
+        "sourceId": "ci-1842"
+      }
+    },
+    {
+      "id": "e7",
+      "actorId": "ci",
+      "type": "retraction",
+      "text": {"en": "Run #1842 tested the v1.9.4 commit. The result is withdrawn for v2.0.0.", "zh": "#1842 测的是 v1.9.4 的提交。这条针对 v2.0.0 的结果作废。"},
+      "retracts": "e1"
+    },
+    {
+      "id": "e8",
+      "actorId": "rin",
+      "type": "statement",
+      "text": {"en": "I ran the tests on my machine yesterday. They passed. I didn't note which commit.", "zh": "我昨天在自己电脑上跑过测试，都过了，没记是哪个提交。"},
+      "claimId": "compat_v2",
+      "valueId": "pass",
+      "basis": {
+        "type": "self"
+      }
+    },
+    {
+      "id": "e9",
+      "actorId": "ci",
+      "type": "record",
+      "text": {"en": "Run #1850: three compatibility tests failed on v2.0.0.", "zh": "#1850 运行结果：v2.0.0 上有三项兼容测试失败。"},
+      "claimId": "compat_v2",
+      "valueId": "fail",
+      "sourceId": "ci-1850"
+    },
+    {
+      "id": "e10",
+      "actorId": "lee",
+      "type": "note",
+      "text": {"en": "Lee pauses the release and asks the team to regroup.", "zh": "Lee 宣布暂缓发版，请团队重新核对。"}
+    }
+  ],
+  "checkpoints": [
+    {
+      "after": "e6",
+      "claimId": "compat_v2",
+      "status": "established",
+      "valueId": "pass",
+      "evidenceIds": [
+        "e1"
+      ],
+      "rationale": {"en": "The CI record supports passing compatibility tests.", "zh": "CI 记录支持兼容测试已通过。"}
+    },
+    {
+      "after": "e6",
+      "claimId": "docs_v2",
+      "status": "established",
+      "valueId": "pass",
+      "evidenceIds": [
+        "e2"
+      ],
+      "rationale": {"en": "The independent documentation check passed.", "zh": "独立的文档检查已通过。"}
+    },
+    {
+      "after": "e7",
+      "claimId": "compat_v2",
+      "status": "withdrawn",
+      "evidenceIds": [
+        "e1",
+        "e7"
+      ],
+      "rationale": {"en": "Run #1842 was withdrawn. The three supporting statements all depend on it.", "zh": "#1842 已撤回。三条支撑它的说法都依赖这次运行。"}
+    },
+    {
+      "after": "e7",
+      "claimId": "docs_v2",
+      "status": "established",
+      "valueId": "pass",
+      "evidenceIds": [
+        "e2"
+      ],
+      "rationale": {"en": "Withdrawing the compatibility run leaves the documentation build in place.", "zh": "撤回兼容测试记录不影响文档构建结果。"}
+    },
+    {
+      "after": "e8",
+      "claimId": "compat_v2",
+      "status": "unverified",
+      "valueId": "pass",
+      "evidenceIds": [
+        "e8"
+      ],
+      "rationale": {"en": "The remaining claim of a pass is a self-report.", "zh": "剩下的通过说法只是自述。"}
+    },
+    {
+      "after": "e9",
+      "claimId": "compat_v2",
+      "status": "established",
+      "valueId": "fail",
+      "evidenceIds": [
+        "e9"
+      ],
+      "rationale": {"en": "Run #1850 is a compatibility record for v2.0.0.", "zh": "#1850 是针对 v2.0.0 的兼容测试记录。"}
+    }
+  ],
+  "decision": {
+    "question": {"en": "Ship v2.0.0?", "zh": "发不发 v2.0.0？"},
+    "go": {"en": "Ship", "zh": "发布"},
+    "hold": {"en": "Hold", "zh": "暂缓"},
+    "scope": "v2.0.0",
+    "requires": [
+      {
+        "claimId": "compat_v2",
+        "valueId": "pass"
+      },
+      {
+        "claimId": "docs_v2",
+        "valueId": "pass"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "kai-ran-v2",
+      "label": {"en": "Kai ran the tests independently", "zh": "Kai 独立跑了测试"},
+      "edits": [
+        {
+          "type": "change-basis",
+          "exhibitId": "e6",
+          "basis": {
+            "type": "observed"
+          },
+          "text": {"en": "I checked out the v2.0.0 commit and ran the compatibility suite myself. All 412 passed.", "zh": "我检出了 v2.0.0 的提交，亲自跑完兼容测试，412 项都过了。"}
+        }
+      ],
+      "checkpoints": [
+        {
+          "after": "e6",
+          "claimId": "compat_v2",
+          "status": "established",
+          "valueId": "pass",
+          "evidenceIds": [
+            "e1"
+          ],
+          "rationale": {"en": "The CI record supports passing compatibility tests.", "zh": "CI 记录支持兼容测试已通过。"}
+        },
+        {
+          "after": "e6",
+          "claimId": "docs_v2",
+          "status": "established",
+          "valueId": "pass",
+          "evidenceIds": [
+            "e2"
+          ],
+          "rationale": {"en": "The independent documentation check passed.", "zh": "独立的文档检查已通过。"}
+        },
+        {
+          "after": "e7",
+          "claimId": "compat_v2",
+          "status": "established",
+          "valueId": "pass",
+          "evidenceIds": [
+            "e6"
+          ],
+          "rationale": {"en": "Kai's independent observation survives the withdrawal.", "zh": "Kai 的独立目击在撤回后仍然有效。"}
+        },
+        {
+          "after": "e7",
+          "claimId": "docs_v2",
+          "status": "established",
+          "valueId": "pass",
+          "evidenceIds": [
+            "e2"
+          ],
+          "rationale": {"en": "Withdrawing the compatibility run leaves the documentation build in place.", "zh": "撤回兼容测试记录不影响文档构建结果。"}
+        },
+        {
+          "after": "e8",
+          "claimId": "compat_v2",
+          "status": "established",
+          "valueId": "pass",
+          "evidenceIds": [
+            "e6"
+          ],
+          "rationale": {"en": "Kai's independent observation is stronger than the added self-report.", "zh": "Kai 的独立目击比新增的自述更有力。"}
+        },
+        {
+          "after": "e9",
+          "claimId": "compat_v2",
+          "status": "established",
+          "valueId": "fail",
+          "evidenceIds": [
+            "e9"
+          ],
+          "rationale": {"en": "Run #1850 is a compatibility record for v2.0.0.", "zh": "#1850 是针对 v2.0.0 的兼容测试记录。"}
+        }
+      ]
+    }
+  ]
+}

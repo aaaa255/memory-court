@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and project discussion
+    url: https://github.com/aaaa255/memory-court/discussions
+    about: Ask a question, discuss an idea, or get help choosing a contribution.

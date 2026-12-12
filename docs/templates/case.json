@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "room-access",
+  "defaultLocale": "en",
+  "title": {
+    "en": "Is Room 2 open?"
+  },
+  "summary": {
+    "en": "A rehearsal group checks a room log before heading over."
+  },
+  "tags": [
+    "echo",
+    "retraction"
+  ],
+  "actors": [
+    {
+      "id": "steward",
+      "kind": "person",
+      "name": {
+        "en": "Steward"
+      },
+      "role": {
+        "en": "Issues the room log"
+      }
+    },
+    {
+      "id": "nora",
+      "kind": "person",
+      "name": {
+        "en": "Nora"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "room_access",
+      "scope": "friday-rehearsal",
+      "label": {
+        "en": "Room 2 access"
+      },
+      "values": [
+        {
+          "id": "open",
+          "label": {
+            "en": "Open"
+          }
+        },
+        {
+          "id": "closed",
+          "label": {
+            "en": "Closed"
+          }
+        }
+      ]
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "e1",
+      "actorId": "steward",
+      "type": "record",
+      "text": {
+        "en": "The room log says Room 2 is open for Friday rehearsal."
+      },
+      "claimId": "room_access",
+      "valueId": "open",
+      "sourceId": "room-log"
+    },
+    {
+      "id": "e2",
+      "actorId": "nora",
+      "type": "statement",
+      "text": {
+        "en": "The steward's log says Room 2 is open."
+      },
+      "claimId": "room_access",
+      "valueId": "open",
+      "basis": {
+        "type": "heard",
+        "from": "e1"
+      }
+    },
+    {
+      "id": "e3",
+      "actorId": "steward",
+      "type": "retraction",
+      "text": {
+        "en": "That entry was for Thursday. I withdraw it for Friday."
+      },
+      "retracts": "e1"
+    },
+    {
+      "id": "e4",
+      "actorId": "nora",
+      "type": "statement",
+      "text": {
+        "en": "I unlocked the room myself."
+      },
+      "claimId": "room_access",
+      "valueId": "open",
+      "basis": {
+        "type": "self"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "after": "e2",
+      "claimId": "room_access",
+      "status": "established",
+      "valueId": "open",
+      "evidenceIds": [
+        "e1"
+      ],
+      "rationale": {
+        "en": "The room log is still active; Nora has repeated it."
+      }
+    },
+    {
+      "after": "e3",
+      "claimId": "room_access",
+      "status": "withdrawn",
+      "evidenceIds": [
+        "e1",
+        "e3"
+      ],
+      "rationale": {
+        "en": "The withdrawn log was the only source behind the report."
+      }
+    }
+  ]
+}

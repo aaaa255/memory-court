@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bad-hearsay",
+  "defaultLocale": "en",
+  "title": { "en": "Bad hearsay" },
+  "summary": { "en": "This fixture has a dangling reference." },
+  "tags": [],
+  "actors": [{ "id": "sam", "kind": "person", "name": { "en": "Sam" } }],
+  "claims": [{
+    "id": "bridge",
+    "scope": "today",
+    "label": { "en": "Bridge status" },
+    "values": [{ "id": "open", "label": { "en": "Open" } }]
+  }],
+  "exhibits": [{
+    "id": "e1",
+    "actorId": "sam",
+    "type": "statement",
+    "text": { "en": "I heard the bridge was open." },
+    "claimId": "bridge",
+    "valueId": "open",
+    "basis": { "type": "heard", "from": "missing" }
+  }],
+  "checkpoints": []
+}

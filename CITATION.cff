@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If Memory Court helps your work, please cite this software."
+title: "Memory Court"
+type: software
+repository-code: "https://github.com/aaaa255/memory-court"
+url: "https://aaaa255.github.io/memory-court/"
+authors:
+  - name: "Memory Court contributors"
+version: 0.1.0
+license: MIT

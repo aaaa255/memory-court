@@ -1,0 +1,27 @@
+name: Translation
+description: Offer to translate a case or the interface.
+title: "[Translation] "
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Target language and locale
+      placeholder: "For example, Spanish (es)"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What would you like to translate?
+      options:
+        - A case
+        - The interface
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Case ID or interface area
+      description: Name the file or view and note if you are adding a new translation or correcting existing text.
+    validations:
+      required: true

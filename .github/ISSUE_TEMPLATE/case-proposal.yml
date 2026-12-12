@@ -1,0 +1,40 @@
+name: Case proposal
+description: Suggest a fictional story that helps explain a memory mistake.
+title: "[Case] "
+body:
+  - type: input
+    id: failure
+    attributes:
+      label: What kind of mistake does the case illustrate?
+      description: For example, echo as corroboration, retraction, or conflict.
+    validations:
+      required: true
+  - type: textarea
+    id: actors
+    attributes:
+      label: Who is in the story?
+      description: List the fictional actors and any interests that affect their evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: exhibits
+    attributes:
+      label: Draft exhibits
+      description: List what happens in order. Include how each actor knows what they say.
+    validations:
+      required: true
+  - type: textarea
+    id: verdict
+    attributes:
+      label: Ideal verdict
+      description: Pick the step, explain what should be ruled, and cite the evidence visible at that step.
+    validations:
+      required: true
+  - type: checkboxes
+    id: readiness
+    attributes:
+      label: About this proposal
+      options:
+        - label: Cases are fictional.
+          required: true
+        - label: I can write it myself.

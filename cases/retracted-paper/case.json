@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "id": "retracted-paper",
+  "defaultLocale": "en",
+  "title": {"en": "The retracted paper", "zh": "被撤稿的论文"},
+  "summary": {"en": "A fictional study is withdrawn. Follow the claims that depended on it.", "zh": "一项虚构研究被撤稿。跟着引用链，看哪些结论失去依据。"},
+  "tags": [
+    "retraction",
+    "research"
+  ],
+  "actors": [
+    {
+      "id": "journal",
+      "kind": "system",
+      "name": {"en": "Aster Journal", "zh": "紫菀期刊"},
+      "role": {"en": "Publisher of paper P", "zh": "论文 P 的出版方"}
+    },
+    {
+      "id": "mei",
+      "kind": "person",
+      "name": {"en": "Mei", "zh": "梅"},
+      "role": {"en": "Doctoral student", "zh": "博士生"}
+    },
+    {
+      "id": "professor",
+      "kind": "person",
+      "name": {"en": "Professor Vale", "zh": "维尔教授"},
+      "role": {"en": "Research supervisor", "zh": "研究导师"}
+    },
+    {
+      "id": "blogger",
+      "kind": "person",
+      "name": {"en": "Neri", "zh": "内里"},
+      "role": {"en": "Science blogger", "zh": "科普博主"}
+    },
+    {
+      "id": "lab-q",
+      "kind": "system",
+      "name": {"en": "Cedar Laboratory", "zh": "雪松实验室"}
+    },
+    {
+      "id": "lab-r",
+      "kind": "system",
+      "name": {"en": "Linden Laboratory", "zh": "椴树实验室"}
+    }
+  ],
+  "claims": [
+    {
+      "id": "x_reduces_symptoms",
+      "scope": "fictional-study-endpoint",
+      "label": {"en": "Meaningful symptom reduction", "zh": "有意义的症状减轻"},
+      "values": [
+        {
+          "id": "yes",
+          "label": {"en": "Yes", "zh": "是"}
+        },
+        {
+          "id": "no",
+          "label": {"en": "No", "zh": "否"}
+        }
+      ]
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "e1",
+      "actorId": "journal",
+      "type": "record",
+      "text": {"en": "Paper P (n=40) reports that X reduced symptoms by more than the prespecified threshold.", "zh": "论文 P（n=40）报告称，X 带来的症状减轻超过了预先设定的阈值。"},
+      "claimId": "x_reduces_symptoms",
+      "valueId": "yes",
+      "sourceId": "doi-p"
+    },
+    {
+      "id": "e2",
+      "actorId": "mei",
+      "type": "statement",
+      "text": {"en": "Paper P reports that X meaningfully reduced symptoms.", "zh": "论文 P 报告说，X 带来了有意义的症状减轻。"},
+      "claimId": "x_reduces_symptoms",
+      "valueId": "yes",
+      "basis": {
+        "type": "heard",
+        "from": "e1"
+      }
+    },
+    {
+      "id": "e3",
+      "actorId": "professor",
+      "type": "statement",
+      "text": {"en": "Mei says X reduced symptoms. Let's plan a follow-up study.", "zh": "梅说 X 减轻了症状，我们据此设计后续研究吧。"},
+      "claimId": "x_reduces_symptoms",
+      "valueId": "yes",
+      "basis": {
+        "type": "heard",
+        "from": "e2"
+      }
+    },
+    {
+      "id": "e4",
+      "actorId": "blogger",
+      "type": "statement",
+      "text": {"en": "The paper reports a meaningful symptom reduction with X.", "zh": "这篇论文报告称，X 带来了有意义的症状减轻。"},
+      "claimId": "x_reduces_symptoms",
+      "valueId": "yes",
+      "basis": {
+        "type": "heard",
+        "from": "e1"
+      }
+    },
+    {
+      "id": "e5",
+      "actorId": "journal",
+      "type": "retraction",
+      "text": {"en": "We are retracting paper P after finding fabricated data.", "zh": "我们发现数据造假，现撤回论文 P。"},
+      "retracts": "e1"
+    },
+    {
+      "id": "e6",
+      "actorId": "lab-q",
+      "type": "record",
+      "text": {"en": "Independent trial Q (n=300) ruled out a symptom reduction as large as the prespecified threshold.", "zh": "独立试验 Q（n=300）排除了达到预设阈值的症状减轻。"},
+      "claimId": "x_reduces_symptoms",
+      "valueId": "no",
+      "sourceId": "trial-q"
+    }
+  ],
+  "checkpoints": [
+    {
+      "after": "e5",
+      "claimId": "x_reduces_symptoms",
+      "status": "withdrawn",
+      "evidenceIds": [
+        "e1",
+        "e5"
+      ],
+      "rationale": {"en": "All three statements depended on the retracted paper.", "zh": "三条说法都依赖被撤回的论文。"}
+    },
+    {
+      "after": "e6",
+      "claimId": "x_reduces_symptoms",
+      "status": "established",
+      "valueId": "no",
+      "evidenceIds": [
+        "e6"
+      ],
+      "rationale": {"en": "Trial Q supplies the remaining active record.", "zh": "试验 Q 提供了当前仍有效的记录。"}
+    }
+  ],
+  "variants": [
+    {
+      "id": "independent-replication",
+      "label": {"en": "An independent replication stays active", "zh": "一份独立复现实验仍然有效"},
+      "edits": [
+        {
+          "type": "insert",
+          "after": "e4",
+          "exhibit": {
+            "id": "r1",
+            "actorId": "lab-r",
+            "type": "record",
+            "text": {"en": "Independent trial R reports a reduction above the same threshold.", "zh": "独立试验 R 报告的减轻幅度超过了同一阈值。"},
+            "claimId": "x_reduces_symptoms",
+            "valueId": "yes",
+            "sourceId": "trial-r"
+          }
+        }
+      ],
+      "checkpoints": [
+        {
+          "after": "e5",
+          "claimId": "x_reduces_symptoms",
+          "status": "established",
+          "valueId": "yes",
+          "evidenceIds": [
+            "r1"
+          ],
+          "rationale": {"en": "Trial R does not depend on paper P and remains active.", "zh": "试验 R 不依赖论文 P，仍然有效。"}
+        },
+        {
+          "after": "e6",
+          "claimId": "x_reduces_symptoms",
+          "status": "contested",
+          "evidenceIds": [
+            "r1",
+            "e6"
+          ],
+          "rationale": {"en": "The two independent active records support different values.", "zh": "两份独立且有效的记录支持不同的值。"}
+        }
+      ]
+    }
+  ]
+}

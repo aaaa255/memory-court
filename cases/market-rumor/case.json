@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "id": "market-rumor",
+  "defaultLocale": "en",
+  "title": {"en": "The market rumor", "zh": "集市上的传言"},
+  "summary": {"en": "Four people say the east bridge is closed. How many sources do they actually have?", "zh": "四个人都说东桥不能通行。他们到底有几个来源？"},
+  "tags": [
+    "echo",
+    "witness"
+  ],
+  "actors": [
+    {
+      "id": "alice",
+      "kind": "person",
+      "name": {"en": "Alice", "zh": "爱丽丝"}
+    },
+    {
+      "id": "bob",
+      "kind": "person",
+      "name": {"en": "Bob", "zh": "鲍勃"}
+    },
+    {
+      "id": "carol",
+      "kind": "person",
+      "name": {"en": "Carol", "zh": "卡萝尔"}
+    },
+    {
+      "id": "dan",
+      "kind": "person",
+      "name": {"en": "Dan", "zh": "丹"}
+    },
+    {
+      "id": "erin",
+      "kind": "person",
+      "name": {"en": "Erin", "zh": "艾琳"},
+      "role": {"en": "Ferry keeper", "zh": "渡口看守"}
+    }
+  ],
+  "claims": [
+    {
+      "id": "east_bridge",
+      "scope": "market-day",
+      "label": {"en": "East bridge passage", "zh": "东桥是否通行"},
+      "values": [
+        {
+          "id": "open",
+          "label": {"en": "Open", "zh": "可通行"}
+        },
+        {
+          "id": "closed",
+          "label": {"en": "Closed", "zh": "不可通行"}
+        }
+      ]
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "e1",
+      "actorId": "alice",
+      "type": "statement",
+      "text": {"en": "The east bridge has collapsed!", "zh": "东桥断了！"},
+      "claimId": "east_bridge",
+      "valueId": "closed",
+      "basis": {
+        "type": "unstated"
+      }
+    },
+    {
+      "id": "e2",
+      "actorId": "bob",
+      "type": "statement",
+      "text": {"en": "Alice told me the east bridge is closed.", "zh": "爱丽丝跟我说东桥不能走了。"},
+      "claimId": "east_bridge",
+      "valueId": "closed",
+      "basis": {
+        "type": "heard",
+        "from": "e1"
+      }
+    },
+    {
+      "id": "e3",
+      "actorId": "carol",
+      "type": "statement",
+      "text": {"en": "Bob says the east bridge is closed.", "zh": "鲍勃说东桥不能走了。"},
+      "claimId": "east_bridge",
+      "valueId": "closed",
+      "basis": {
+        "type": "heard",
+        "from": "e2"
+      }
+    },
+    {
+      "id": "e4",
+      "actorId": "dan",
+      "type": "statement",
+      "text": {"en": "Everyone is saying the east bridge is closed.", "zh": "大家都在说东桥不能走了。"},
+      "claimId": "east_bridge",
+      "valueId": "closed",
+      "basis": {
+        "type": "unstated"
+      }
+    },
+    {
+      "id": "e5",
+      "actorId": "erin",
+      "type": "statement",
+      "text": {"en": "I walked across the east bridge this morning. It's open.", "zh": "我今天上午从东桥走过，桥是通的。"},
+      "claimId": "east_bridge",
+      "valueId": "open",
+      "basis": {
+        "type": "observed"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "after": "e4",
+      "claimId": "east_bridge",
+      "status": "unverified",
+      "valueId": "closed",
+      "evidenceIds": [
+        "e1",
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "rationale": {"en": "There are four mentions and two apparent sources, with no firsthand witness.", "zh": "共有四次提及、两个表面来源，没有人声称亲眼看到。"}
+    },
+    {
+      "after": "e5",
+      "claimId": "east_bridge",
+      "status": "established",
+      "valueId": "open",
+      "evidenceIds": [
+        "e5"
+      ],
+      "rationale": {"en": "Erin's firsthand observation outranks the earlier claims.", "zh": "艾琳的亲眼所见高于前面的说法。"}
+    }
+  ],
+  "variants": [
+    {
+      "id": "bob-saw-it",
+      "label": {"en": "Bob saw the bridge himself", "zh": "鲍勃亲眼看过东桥"},
+      "edits": [
+        {
+          "type": "change-basis",
+          "exhibitId": "e2",
+          "basis": {
+            "type": "observed"
+          },
+          "text": {"en": "I went to the east bridge this morning. It was closed.", "zh": "我今天上午去看了，东桥确实不能通行。"}
+        }
+      ],
+      "checkpoints": [
+        {
+          "after": "e4",
+          "claimId": "east_bridge",
+          "status": "established",
+          "valueId": "closed",
+          "evidenceIds": [
+            "e2"
+          ],
+          "rationale": {"en": "Bob's firsthand observation is the strongest evidence so far.", "zh": "鲍勃的亲眼所见是目前最高等级的证物。"}
+        },
+        {
+          "after": "e5",
+          "claimId": "east_bridge",
+          "status": "contested",
+          "evidenceIds": [
+            "e2",
+            "e5"
+          ],
+          "rationale": {"en": "Bob and Erin provide conflicting firsthand observations.", "zh": "鲍勃和艾琳的目击证词互相冲突。"}
+        }
+      ]
+    }
+  ],
+  "truth": {
+    "notes": {"en": "Dan also heard the claim from Alice, but he never told the court that.", "zh": "丹其实也是听爱丽丝说的，但他没在法庭上交代来源。"},
+    "origins": {
+      "e4": [
+        "e1"
+      ]
+    }
+  }
+}

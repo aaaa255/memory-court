@@ -1,0 +1,17 @@
+{
+  "name": "memory-court",
+  "private": true,
+  "type": "module",
+  "description": "Replay how memory policies evaluate and revise evidence.",
+  "license": "MIT",
+  "homepage": "https://aaaa255.github.io/memory-court/",
+  "repository": { "type": "git", "url": "git+https://github.com/aaaa255/memory-court.git" },
+  "bugs": "https://github.com/aaaa255/memory-court/issues",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node scripts/validate.mjs",
+    "rank": "node scripts/rank.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}

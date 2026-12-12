@@ -1,0 +1,25 @@
+name: Judge proposal
+description: Propose a memory policy and explain how to test it.
+title: "[Judge] "
+body:
+  - type: textarea
+    id: rule
+    attributes:
+      label: What rule should the judge follow?
+      description: Describe it in one or two sentences, including how it handles ties or missing evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: catches
+    attributes:
+      label: What kind of error should it catch?
+      description: Name a case and step, or give a short example.
+    validations:
+      required: true
+  - type: textarea
+    id: fails
+    attributes:
+      label: Where would it get the verdict wrong?
+      description: Describe a counterexample that can become a test.
+    validations:
+      required: true

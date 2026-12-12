@@ -1,0 +1,5 @@
+{
+  "gullible": { "exhibitId": "e7", "claimId": "compat_v2", "labels": ["retraction-not-propagated"] },
+  "latest": { "exhibitId": "e7", "claimId": "compat_v2", "labels": ["retraction-not-propagated"] },
+  "headcount": { "exhibitId": "e7", "claimId": "compat_v2", "labels": ["echo-as-corroboration", "retraction-not-propagated"] }
+}
