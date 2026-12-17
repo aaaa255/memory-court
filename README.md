@@ -40,7 +40,8 @@ runs in your browser. Ask it to:
 - explain a case, an exhibit, or a judge's rule;
 - open a case at any exhibit, with any two judges side by side;
 - try a what-if, then undo it;
-- count the independent sources behind reports you describe, and show how each judge would rule.
+- count the independent sources behind reports you describe, and show how each judge would rule;
+- ask two other agent sites when a contest closes, then count the sources behind their answers (see [Linked sites](#linked-sites)).
 
 It cannot check whether a claim is true in the world, search the web, or
 change the case library. New cases and judges still arrive as pull requests.
@@ -55,6 +56,32 @@ Other agent sites can call the clerk at its network URL,
 `https://aaaa255.github.io/memory-court/memory_court`. They get two reads, a
 case record and the source count, and nothing that changes a page. To see a
 replay, their visitors open this site.
+
+### Linked sites
+
+The clerk can ask two other agentic websites, each only after you agree on a
+consent card:
+
+| Site | Network URL | What the clerk asks |
+| --- | --- | --- |
+| [Deadline Desk](https://deadline-desk-agent.pages.dev/) | `https://deadline-desk-agent.pages.dev/deadline_desk` | When an open contest closes, from its board of contests |
+| [Spare Hours](https://spare-hours-agent.pages.dev/) | `https://spare-hours-agent.pages.dev/spare_hours` | The same question; Spare Hours asks Deadline Desk itself |
+
+Ask Deadline Desk when a contest closes. Then ask Spare Hours the same, and
+have the clerk count the sources: two sites give the same date, but Spare Hours
+got it from Deadline Desk, so the court finds one independent source. Use two
+messages. The runtime lets the clerk ask each site once per message, and Spare
+Hours' own call to Deadline Desk counts.
+
+Before any contact, the card shows the site's name, its host and the first 140
+characters of the clerk's request. **Always allow** skips the card for that
+host until you reload the page. A request is one short question: the clerk is
+told never to put names, emails, phone numbers or booking codes in it, but the
+runtime does not filter it, so check it on the card. The partner's network then
+runs in this browser on your key. It reads its own site's data, through the
+reads its bridge shares with this site or, for Deadline Desk, its own MCP
+server, with no second card. A call costs more than the card's token estimate,
+which counts only the request.
 
 The clerk follows the [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web)
 spec. Its network has two agents: `court_clerk` talks to you and works the page,

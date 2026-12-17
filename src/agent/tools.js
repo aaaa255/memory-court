@@ -30,7 +30,7 @@ export function toolSpecs(caseIds) {
     {
       name: "get_court_state",
       effect: "read",
-      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
+      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, the partner sites' links, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
       inputSchema: object(),
     },
     {

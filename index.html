@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://api.anthropic.com https://deadline-desk-agent.pages.dev https://spare-hours-agent.pages.dev; frame-src 'self' https://deadline-desk-agent.pages.dev https://spare-hours-agent.pages.dev; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Replay how AI memory policies judge evidence, then change one exhibit and watch their verdicts split.">
   <meta property="og:title" content="Memory Court">
@@ -30,7 +30,7 @@
       <h2 id="assistant-heading" tabindex="-1">Ask the clerk</h2>
       <button type="button" class="assistant__close" aria-label="Close the clerk" title="Close the clerk">×</button>
     </div>
-    <p class="assistant__note">Uses your own AI key. Your messages go to the provider you pick.</p>
+    <p class="assistant__note">Uses your own AI key. Your messages go to the provider you pick; <a href="https://deadline-desk-agent.pages.dev/" target="_blank" rel="noopener">Deadline Desk</a> and <a href="https://spare-hours-agent.pages.dev/" target="_blank" rel="noopener">Spare Hours</a> get a request only if you agree.</p>
     <p id="assistant-status" role="status">Connecting the clerk…</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>

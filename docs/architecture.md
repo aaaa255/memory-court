@@ -53,6 +53,7 @@ flowchart LR
     page --> agent["src/agent"]
     agent --> engine["engine"]
     partner["another agent site"] -->|"bridge: two reads"| agent
+    clerk -->|"after a consent card"| partners["Deadline Desk, Spare Hours"]
 ```
 
 The clerk is an optional assistant in a side panel. `main.js` loads
@@ -78,6 +79,13 @@ behind the page's own controls:
 - `weigh_evidence` turns the reports a visitor describes into a one-question
   case and runs the four judges on it, so its answer comes from the same engine
   as every replay.
+
+The clerk can also ask two other agent sites, Deadline Desk and Spare Hours,
+each only after the visitor agrees on the runtime's consent card. Their networks
+run in the visitor's browser on the visitor's key, and their answers come back
+as tool results that the clerk can hand to `source_counter`, like any other
+reports. The page's security policy lets the page reach only those two sites
+besides the AI providers. See [Linked sites](../README.md#linked-sites).
 
 There is no action that cannot be undone, so the clerk never asks for
 confirmation. The network file is public, and the instructions in it say what

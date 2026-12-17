@@ -105,7 +105,7 @@ export default {
   "editNotOffered": "This exhibit does not offer that what-if.",
   "clerkOpen": "Clerk",
   "clerkTitle": "Ask the clerk",
-  "clerkNote": "Uses your own AI key. Your messages go to the provider you pick.",
+  "clerkNote": "Uses your own AI key. Your messages go to the provider you pick; {partner1} and {partner2} get a request only if you agree.",
   "clerkClose": "Close the clerk",
   "clerkConnecting": "Connecting the clerk…",
   "clerkFailed": "The clerk couldn't load. The page still works.",

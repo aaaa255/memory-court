@@ -1,5 +1,5 @@
 import { diverge, exhibitStates, judgeInfo, judges, run, score, t } from "../engine/index.js";
-import { links } from "../ui/config.js";
+import { links, partners } from "../ui/config.js";
 import { translate } from "../ui/i18n.js";
 import { timeline as selectTimeline, whatIfChoices } from "../ui/model.js";
 import { caseHref } from "../ui/router.js";
@@ -172,6 +172,7 @@ export function courtState({ cases, page, locale, replay, problem }) {
     cases: catalog(cases, locale),
     judges: judgeList(locale),
     links: { contribute: links.contribute, writeCase: links.writeCase, addJudge: links.addJudge },
+    partnerSites: partners.map(site => ({ name: site.name, link: site.page })),
   };
 }
 

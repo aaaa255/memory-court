@@ -15,13 +15,13 @@ export class AssistantMount {
    */
   static TEXT = {
     en: {
-      greeting: "I'm the court clerk. I explain cases, replay them, try what-ifs and count sources.",
+      greeting: "I'm the court clerk. I explain and replay cases, try what-ifs, and count independent sources, even behind other agent sites' answers.",
       needsKey: "Connect an AI provider below to start.",
       connected: "Connected.",
       failed: "The clerk couldn't load. The page still works.",
     },
     zh: {
-      greeting: "我是书记员。我能讲解和回放案例、尝试假设改动、数独立来源。",
+      greeting: "我是书记员。我能讲解和回放案例、尝试假设改动，还能数清独立来源，包括其他智能体网站回答的来源。",
       needsKey: "在下方连接一个 AI 服务即可开始。",
       connected: "书记员已连接。",
       failed: "书记员没能加载，页面照常可用。",

@@ -37,13 +37,27 @@ node scripts/serve.mjs
 - 讲解案例、证物或某位法官的规则；
 - 把案例打开到任意一件证物，并排放任意两位法官；
 - 做一次假设实验，再撤销；
-- 数一数你描述的几条说法背后有几个独立来源，并说明每位法官会怎么判。
+- 数一数你描述的几条说法背后有几个独立来源，并说明每位法官会怎么判；
+- 问另外两个智能体网站某个比赛何时截止，再数它们的回答背后有几个来源（见[合作网站](#合作网站)）。
 
 它不能核实一个说法在现实中是否属实，不能上网搜索，也不能改动案例库。新案例和新法官仍然通过 pull request 加入。
 
 书记员用的是你自己的 AI 服务密钥，例如 Otari、OpenRouter、Google AI Studio、Groq、OpenAI 或 Anthropic。在面板的 **⚙ AI model settings** 里添加。你的消息和书记员读到的案例数据会发给你选的服务商。密钥只保存在这个浏览器里、只给本站用。要删除它，先在设置里删掉保存的配置，再关闭标签页。
 
 其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做两种读取：读一个案例的记录、数一组说法的来源，不能改动任何页面。想看回放，它们的访客要打开本站。
+
+### 合作网站
+
+书记员可以询问另外两个智能体网站，每次都要你先在同意卡片上点同意：
+
+| 网站 | 网络地址 | 书记员问什么 |
+| --- | --- | --- |
+| [Deadline Desk](https://deadline-desk-agent.pages.dev/) | `https://deadline-desk-agent.pages.dev/deadline_desk` | 某个比赛何时截止，答案来自它的比赛榜 |
+| [Spare Hours](https://spare-hours-agent.pages.dev/) | `https://spare-hours-agent.pages.dev/spare_hours` | 同一个问题；Spare Hours 自己会去问 Deadline Desk |
+
+先问 Deadline Desk 某个比赛何时截止，再让书记员问 Spare Hours 同一个问题并数来源：两个网站给出同一个日期，但 Spare Hours 的日期来自 Deadline Desk，所以法庭只数出一个独立来源。请分两条消息问。运行时每条消息只允许书记员问同一个网站一次，Spare Hours 自己对 Deadline Desk 的调用也算在内。
+
+联系任何网站之前，卡片会显示网站名称、主机名和书记员请求的前 140 个字符。点 **Always allow** 后，直到重新加载页面前，这个主机都不再弹出卡片。请求只是一句简短的问题：书记员被要求绝不放入姓名、邮箱、电话号码或预订码，但运行时不会过滤，所以请在卡片上看一眼。之后合作网站的网络在这个浏览器里用你的密钥运行。它读取自己网站的数据，方式是它的 bridge 分享给本站的读取，或者对 Deadline Desk 来说是它自己的 MCP 服务器，不会再弹第二张卡片。一次调用的花费会超过卡片上的 token 估算，因为估算只算请求本身。
 
 书记员遵循 [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) 规范。它的网络有两个智能体：`court_clerk` 和你对话、操作页面，遇到你描述的几条说法，就交给唯一负责数来源的 `source_counter`。它们的指令在 [memory_court.hocon](memory_court.hocon)，工具是 [site-actions.js](site-actions.js) 里的页面动作，它们怎样接到引擎见[架构说明](docs/architecture.md#the-court-clerk)。改了 HOCON 文件或 [agent-manifest.json](agent-manifest.json) 之后，在那个仓库的克隆里用 agentify-website 技能重新生成网络文件：
 

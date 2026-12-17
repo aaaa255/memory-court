@@ -134,6 +134,11 @@ test("the court state lists the cases and judges, and says when the library is s
   assert.ok(state.cases.every(item => item.timelines[0] === "original" && item.timelines.length > 1));
   assert.equal(state.openCase, null);
   assert.match(state.links.contribute, /CONTRIBUTING/);
+  // The partner rules tell the clerk to give each partner site's link from this read.
+  assert.deepEqual(state.partnerSites, [
+    { name: "Deadline Desk", link: "https://deadline-desk-agent.pages.dev/" },
+    { name: "Spare Hours", link: "https://spare-hours-agent.pages.dev/" },
+  ]);
 });
 
 test("the open case shows the exhibit on screen, both judges there and where they first split", () => {

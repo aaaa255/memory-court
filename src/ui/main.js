@@ -2,7 +2,7 @@ import { caseRecord, courtState, noCase, planOpenCase, planReplay, planWhatIf } 
 import { weighEvidence } from "../agent/weigh.js";
 import { App } from "./app.js";
 import { drawing } from "./components/pictogram.js";
-import { links } from "./config.js";
+import { links, partners } from "./config.js";
 import { loadLibrary, problemText } from "./data.js";
 import { button, h } from "./dom.js";
 import { caseText, language, translate } from "./i18n.js";
@@ -92,7 +92,7 @@ function loadClerk() {
 
 function renderClerk(copy) {
   assistant.querySelector("#assistant-heading").textContent = copy("clerkTitle");
-  assistant.querySelector(".assistant__note").textContent = copy("clerkNote");
+  writeClerkNote(assistant.querySelector(".assistant__note"), copy);
   // Once the clerk has loaded, site.js writes the status line and the greeting. Have it write them again in this
   // language, or say again in this language that the clerk could not load.
   clerkLoad?.then(clerk => {
@@ -102,6 +102,19 @@ function renderClerk(copy) {
   const close = assistant.querySelector(".assistant__close");
   close.setAttribute("aria-label", copy("clerkClose"));
   close.title = copy("clerkClose");
+}
+
+/**
+ * Write the clerk's note, whose {partner1} and {partner2} become links to the partner sites' pages. They open in a new
+ * tab, so the clerk's chat stays open here.
+ */
+function writeClerkNote(note, copy) {
+  const marks = Object.fromEntries(partners.map((site, index) => ["partner" + (index + 1), `\u0000${index}\u0000`]));
+  note.replaceChildren(...copy("clerkNote", marks).split("\u0000").map((part, index) => {
+    if (index % 2 === 0) return part;
+    const site = partners[Number(part)];
+    return h("a", { href: site.page, target: "_blank", rel: "noopener" }, site.name);
+  }));
 }
 
 function fileHelp(copy) {

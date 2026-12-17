@@ -105,7 +105,7 @@ export default {
   "editNotOffered": "这条证物没有这个假设改动。",
   "clerkOpen": "书记员",
   "clerkTitle": "问书记员",
-  "clerkNote": "使用你自己的 AI 密钥。你的消息会发给你选的服务商。",
+  "clerkNote": "使用你自己的 AI 密钥。你的消息会发给你选的服务商；只有你同意，{partner1} 和 {partner2} 才会收到请求。",
   "clerkClose": "关闭书记员",
   "clerkConnecting": "正在连接书记员…",
   "clerkFailed": "书记员没能加载，页面照常可用。",

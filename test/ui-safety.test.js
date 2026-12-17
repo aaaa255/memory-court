@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isLocalFile, readEntryPage, readUiSources } from "../scripts/ui-files.mjs";
 
@@ -30,12 +31,17 @@ test("the entry page has the requested policy and references existing local asse
   // The clerk's runtime adds its own <style> element and a few style attributes. Images, fonts and connections stay
   // limited, so styles cannot send anything out.
   assert.deepEqual(directives["style-src"], ["'self'", "'unsafe-inline'"]);
-  // Besides this site, the page reaches only the AI providers the clerk's settings offer, each by its exact origin.
+  // Besides this site, the page reaches only the AI providers the clerk's settings offer and the partner sites in
+  // agent-manifest.json's allowed_peers, each by its exact origin. Frames come only from those partner sites, whose
+  // bridges run their shared reads in a hidden frame.
   assert.equal(directives["connect-src"][0], "'self'");
   for (const origin of directives["connect-src"].slice(1)) {
     assert.equal(new URL(origin).protocol, "https:", origin);
     assert.equal(new URL(origin).origin, origin);
   }
+  const { allowed_peers: peers } = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
+  for (const origin of peers) assert.ok(directives["connect-src"].includes(origin), `connect-src lacks the partner ${origin}`);
+  assert.deepEqual(directives["frame-src"], ["'self'", ...peers]);
   assert.deepEqual(directives["base-uri"], ["'none'"]);
   assert.deepEqual(directives["form-action"], ["'none'"]);
   const assets = [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)];

@@ -13,3 +13,10 @@ export const links = Object.freeze({
   firstIssues: repository ? repository + "/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" : "",
   appeal: repository ? repository + "/issues/new" : "./CONTRIBUTING.md",
 });
+
+// The agent sites the clerk may ask, each only after the visitor agrees on a consent card. memory_court.hocon names
+// their networks; these are their pages, which the clerk's panel links to and the clerk gives to visitors.
+export const partners = Object.freeze([
+  Object.freeze({ name: "Deadline Desk", page: "https://deadline-desk-agent.pages.dev/" }),
+  Object.freeze({ name: "Spare Hours", page: "https://spare-hours-agent.pages.dev/" }),
+]);
