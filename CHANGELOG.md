@@ -9,6 +9,9 @@
 - The Clerk button is named for what it does, for screen readers and agent checkers: "Ask the clerk" while the panel is closed, and "Close the clerk" while it is open. It still shows "Clerk". An agent checker no longer presses it again, closing the panel, while the clerk loads slowly.
 - `scripts/serve.mjs` lets other sites read the JSON files, as GitHub Pages does, so the open agentic web conformance check runs on a local copy.
 - The Pages workflow uploads the site and deploys it in separate jobs. A deploy no longer fails when GitHub has not yet listed the upload, and a failed deploy can be re-run alone.
+- Beside the clerk's panel on a laptop, the bench shows each judge's whole name. When the name and the verdict no longer fit side by side, the verdict moves down beside the dots.
+- When the court is narrower than 45rem, as beside the clerk's panel or on a tablet, each row label goes above its row. A long word such as "Documentation" no longer breaks in two.
+- On phones and tablets, the floating play controls no longer cover the footer's links.
 
 ## 0.1.0
 

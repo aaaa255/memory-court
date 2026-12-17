@@ -188,7 +188,7 @@ body:has(.cover) #site-footer { display: none; }
 .segment:hover { background: rgb(var(--ink-rgb) / .07); }
 .segment[aria-pressed="true"] { color: var(--surface); background: var(--ink); }
 
-.court { border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .05), 0 32px 64px -44px rgb(var(--shadow-rgb) / .45); }
+.court { container: court / inline-size; border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .05), 0 32px 64px -44px rgb(var(--shadow-rgb) / .45); }
 .stage { position: relative; padding: .9rem clamp(.9rem, 2vw, 1.4rem) 1.15rem; }
 .stage__controls { display: flex; align-items: center; gap: .35rem; }
 .stage__controls .button { width: 2.45rem; height: 2.45rem; min-height: 0; padding: 0; font-size: 1rem; }
@@ -237,6 +237,15 @@ body:has(.cover) #site-footer { display: none; }
 .bench__judge select:hover { border-color: var(--ink); }
 .bench__judge .case-dots { grid-area: dots; }
 .bench__decision { grid-area: stamp; }
+/* When a judge's column is too narrow for the name and the verdict side by side, as beside the clerk's panel on a
+   laptop, the menu would cut the name. The name then takes the whole first row, and the verdict moves down beside the
+   dots. 18.5rem leaves room for the widest stamp, "Hold". Phones stack all three instead; see the end of this file. */
+@media (width >= 620px) {
+  @container (width < 18.5rem) {
+    .bench__pick { grid-column: 1 / -1; grid-row: 1; }
+    .bench__decision { grid-column: 2; grid-row: 2; }
+  }
+}
 .case-dots { display: flex; flex-wrap: wrap; gap: .3rem; padding-inline-start: .25rem; }
 .case-dot { width: .7rem; aspect-ratio: 1; border: 1.8px solid var(--ink); border-radius: 50%; background: var(--ink); transition: background-color .3s ease, border-color .3s ease; }
 .case-dot.is-wrong { border-color: var(--brick); background: transparent; }
@@ -251,6 +260,17 @@ body:has(.cover) #site-footer { display: none; }
 .cell__more { position: absolute; inset-inline-end: .4rem; top: 50%; translate: 0 -50%; width: 1.2rem; height: 1.2rem; font-size: .8rem; }
 .cell > summary:hover .cell__more { border-color: var(--ink); }
 .cell[open] .cell__more { rotate: 45deg; border-color: var(--ink); background: var(--ink); color: var(--surface); }
+/* When the court is too narrow for a column of row labels, as beside the clerk's panel on a small laptop or on a
+   tablet, each label goes above its row and the two judges share the width. A label then has the whole row, so a
+   long word such as "Documentation" stays whole. Phones use this layout too, with tighter spacing; see the end of
+   this file. */
+@container court (width < 45rem) {
+  .bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bench__corner { display: none; }
+  .bench__judge--left, .cell--left { border-inline-start: 0; }
+  .bench__claim { grid-column: 1 / -1; padding-block: .75rem .1rem; }
+  .bench__claim + .cell, .bench__claim + .cell + .cell { border-block-start: 0; }
+}
 .voices { display: inline-flex; }
 .voices .mini + .mini { margin-inline-start: -.3rem; }
 .voices__to { color: rgb(var(--ink-rgb) / .5); font: 700 .9rem/1 var(--display); }
@@ -409,7 +429,9 @@ body > dialog button { margin-right: 8px; }
 @media (width < 900px) {
   .cover { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .cover-card { justify-self: stretch; width: 100%; }
-  .replay-page { padding-block-end: 6rem; }
+  /* The play controls float over the bottom of the screen here. The room for them goes after the footer, the last
+     thing on the page, so they cover neither the replay nor the footer's links. */
+  body:has(.replay-page) #site-footer { padding-block-end: 6rem; }
   .replay-page :focus-visible { scroll-margin-block-end: 6rem; }
   .stage__controls { z-index: 6; position: fixed; bottom: max(.8rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; padding: .35rem .9rem .35rem .35rem; border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 999px; background: var(--surface); box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .05), 0 20px 40px -20px rgb(var(--shadow-rgb) / .55); }
   .stage__position { margin-inline-start: .45rem; }
@@ -437,13 +459,10 @@ body > dialog button { margin-right: 8px; }
   .case-intro .segmented { grid-column: 1 / -1; justify-self: start; }
   .case-intro .legend { grid-area: 1 / 2; }
   .stage { padding-inline: .75rem; }
-  .bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bench__corner { display: none; }
+  /* The court is narrower than 45rem here, so the bench already puts each row label above its row. */
   .bench__judge { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "dots" "stamp"; justify-items: start; padding: .75rem .7rem; }
-  .bench__judge--left, .cell--left { border-inline-start: 0; }
   .bench__judge select { width: 100%; padding: .35rem 1.35rem .35rem .6rem; font-size: .78rem; }
-  .bench__claim { grid-column: 1 / -1; padding: .5rem .75rem .1rem; }
-  .bench__claim + .cell, .bench__claim + .cell + .cell { border-block-start: 0; }
+  .bench__claim { padding: .5rem .75rem .1rem; }
   .cell { padding: .3rem .45rem .45rem; }
   .cell .chip--error { padding-inline: .4rem; }
   .cell .chip__text { display: none; }
