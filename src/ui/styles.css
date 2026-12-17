@@ -418,6 +418,14 @@ body:has(.cover) #site-footer { display: none; }
 #agent-app .ns-w-choice { color: var(--ns-fg); }
 #agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-msg { overflow-wrap: break-word; }
+/* The panel's heading already names the clerk, and its status line says how to start. The runtime's own title, the
+   paragraphs around its key links and Connect buttons, and its how-to-start warning would say it again. The runtime
+   also puts that warning in the chat when a visitor sends a request without a key. */
+#agent-app .ns-title,
+#agent-app .ns-key-help > p,
+#agent-app .ns-key-help > .ns-hint,
+#agent-app .ns-settings-body > .ns-hint:not([id]),
+#agent-app #ns-profile-hint.warn { display: none; }
 #agent-app .ns-consent { background: #fffbeb; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }

@@ -12,6 +12,7 @@
 - Beside the clerk's panel on a laptop, the bench shows each judge's whole name. When the name and the verdict no longer fit side by side, the verdict moves down beside the dots.
 - When the court is narrower than 45rem, as beside the clerk's panel or on a tablet, each row label goes above its row. A long word such as "Documentation" no longer breaks in two.
 - On phones and tablets, the floating play controls no longer cover the footer's links.
+- The clerk's panel says less: one line on whose key it uses and where messages go, a short greeting and status, and none of the runtime's repeated how-to text.
 
 ## 0.1.0
 

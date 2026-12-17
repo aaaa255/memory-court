@@ -72,19 +72,33 @@ function setClerkOpen(open, { focus = false } = {}) {
     // The panel just starts closed on the next visit.
   }
   if (open) {
-    clerkLoad ??= import("../../site.js").catch(error => {
-      assistant.querySelector("#assistant-status").textContent = language(locale)("clerkFailed");
-      console.error("The clerk could not load", error);
-    });
+    clerkLoad ??= loadClerk();
     if (focus) assistant.querySelector("#assistant-heading").focus();
   } else if (focus) {
     toggle?.focus();
   }
 }
 
+// Load the clerk's script, which boots the assistant runtime. The status line says it is connecting until site.js
+// reports how the boot went.
+function loadClerk() {
+  const status = assistant.querySelector("#assistant-status");
+  status.textContent = language(locale)("clerkConnecting");
+  return import("../../site.js").catch(error => {
+    status.textContent = language(locale)("clerkFailed");
+    console.error("The clerk could not load", error);
+  });
+}
+
 function renderClerk(copy) {
   assistant.querySelector("#assistant-heading").textContent = copy("clerkTitle");
   assistant.querySelector(".assistant__note").textContent = copy("clerkNote");
+  // Once the clerk has loaded, site.js writes the status line and the greeting. Have it write them again in this
+  // language, or say again in this language that the clerk could not load.
+  clerkLoad?.then(clerk => {
+    if (clerk) clerk.AssistantMount.relabel();
+    else assistant.querySelector("#assistant-status").textContent = copy("clerkFailed");
+  });
   const close = assistant.querySelector(".assistant__close");
   close.setAttribute("aria-label", copy("clerkClose"));
   close.title = copy("clerkClose");

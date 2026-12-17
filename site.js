@@ -15,16 +15,16 @@ export class AssistantMount {
    */
   static TEXT = {
     en: {
-      greeting: "I'm the court clerk. I can explain a case, open it at any exhibit, compare two judges, try a what-if, or count the independent sources behind reports you describe.",
-      needsKey: "The clerk needs your AI provider key. Add it under AI model settings below.",
-      connected: "The clerk is connected to this page.",
-      failed: "The clerk could not load. You can still use the page.",
+      greeting: "I'm the court clerk. I explain cases, replay them, try what-ifs and count sources.",
+      needsKey: "Connect an AI provider below to start.",
+      connected: "Connected.",
+      failed: "The clerk couldn't load. The page still works.",
     },
     zh: {
-      greeting: "我是书记员。我可以讲解案例、打开到任意一条证物、对比两位法官、尝试假设改动，也能帮你数一组说法背后有几个独立来源。",
-      needsKey: "书记员需要你的 AI 服务密钥。请在下方 AI model settings 里添加。",
-      connected: "书记员已连接本页。",
-      failed: "书记员没能加载。页面照常可用。",
+      greeting: "我是书记员。我能讲解和回放案例、尝试假设改动、数独立来源。",
+      needsKey: "在下方连接一个 AI 服务即可开始。",
+      connected: "书记员已连接。",
+      failed: "书记员没能加载，页面照常可用。",
     },
   };
 
@@ -38,12 +38,16 @@ export class AssistantMount {
   }
 
   /**
+   * The entry of TEXT that the status line shows: needsKey, connected or failed. Null until boot has finished.
+   */
+  static state = null;
+
+  /**
    * Boot the runtime and report the result in the status line.
    *
    * :return: The runtime engine, or null when boot failed.
    */
   static async start() {
-    const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
@@ -57,18 +61,28 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
-      const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey ? AssistantMount.text().needsKey : AssistantMount.text().connected;
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+      AssistantMount.state = AssistantMount.needsKey(booted.engine) ? "needsKey" : "connected";
+      AssistantMount.relabel();
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = AssistantMount.text().failed;
+      AssistantMount.state = "failed";
+      AssistantMount.relabel();
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Write the status line, and the greeting once the chat is there, in the page's current language. src/ui/main.js
+   * calls this again when the visitor switches languages.
+   */
+  static relabel() {
+    if (!AssistantMount.state) {
+      return;
+    }
+    document.querySelector("#assistant-status").textContent = AssistantMount.text()[AssistantMount.state];
+    AssistantMount.greet();
   }
 
   /**
@@ -85,8 +99,9 @@ export class AssistantMount {
   }
 
   /**
-   * Replace the runtime's general first chat message with the greeting. "New chat" keeps the first message, so the
-   * greeting stays for the whole visit.
+   * Replace the runtime's first chat message with the greeting. Without a key, the runtime's message is a long
+   * how-to; the status line says how to start instead. "New chat" keeps the first message, so the greeting stays for
+   * the whole visit.
    */
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
