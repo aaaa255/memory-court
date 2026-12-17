@@ -5,6 +5,8 @@
 - The court clerk, an optional AI assistant in a side panel. It runs in the visitor's browser with their own AI provider key. It explains cases and judges, opens a replay at any exhibit, compares two judges, tries what-ifs, and counts the independent sources behind reports a visitor describes.
 - The `memory_court` agent network, so other agent sites can read a case record and count sources.
 - The page's security policy allows the AI providers the clerk's settings list, and inline styles for the assistant runtime.
+- The Clerk button is named "Ask the clerk" for screen readers and agent checkers. It still shows "Clerk".
+- `scripts/serve.mjs` lets other sites read the JSON files, as GitHub Pages does, so the open agentic web conformance check runs on a local copy.
 
 ## 0.1.0
 

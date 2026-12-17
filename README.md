@@ -68,6 +68,15 @@ agentify-website skill from a clone of that repository:
 node <agentic-web>/skills/agentify-website/scripts/build_network.mjs memory_court.hocon --manifest agent-manifest.json
 ```
 
+To check the site against the specification, run the conformance check from the
+same clone. Give it the published site, or a local copy served by
+`node scripts/serve.mjs`. Its page check needs Chrome or Chromium.
+
+```sh
+node <agentic-web>/conformance/check_site.mjs https://aaaa255.github.io/memory-court/
+node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+```
+
 ## Why this matters
 
 | <img src="docs/images/why-echo.svg" width="220" alt="Three hollow dots, each linked back to the same solid dot."> | <img src="docs/images/why-self-report.svg" width="220" alt="A solid dot with an arrow that loops back to itself."> | <img src="docs/images/why-retraction.svg" width="220" alt="A struck-out square source. The two reports that cite it fade, and a red dot links back to it from below."> |

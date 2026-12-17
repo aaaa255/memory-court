@@ -70,6 +70,8 @@ async function handle(request, response) {
       "Content-Length": body.length,
       "X-Content-Type-Options": "nosniff",
     };
+    // Other agent sites read the manifest and network files across origins, as GitHub Pages allows.
+    if (extname(file) === ".json") headers["Access-Control-Allow-Origin"] = "*";
     response.writeHead(200, headers).end(request.method === "HEAD" ? undefined : body);
   } catch (error) {
     if (["ENOENT", "EISDIR", "ENOTDIR", "EPERM", "EACCES"].includes(error.code)) {

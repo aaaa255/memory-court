@@ -51,6 +51,13 @@ node scripts/serve.mjs
 node <agentic-web>/skills/agentify-website/scripts/build_network.mjs memory_court.hocon --manifest agent-manifest.json
 ```
 
+要按规范检查网站，在同一个克隆里运行一致性检查。它可以检查已发布的网站，也可以检查用 `node scripts/serve.mjs` 启动的本地副本。页面检查需要 Chrome 或 Chromium。
+
+```sh
+node <agentic-web>/conformance/check_site.mjs https://aaaa255.github.io/memory-court/
+node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+```
+
 ## 为什么做记忆法庭
 
 | <img src="docs/images/why-echo.svg" width="220" alt="三个空心点都连回同一个实心点。"> | <img src="docs/images/why-self-report.svg" width="220" alt="一个实心点，箭头绕一圈指回它自己。"> | <img src="docs/images/why-retraction.svg" width="220" alt="一个被划掉的方形来源。引用它的两条说法变淡，一个红点从下方连回它。"> |

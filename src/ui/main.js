@@ -109,7 +109,8 @@ function renderShell(copy, route) {
       h("a", { href: links.contribute }, copy("contributeNav"))),
     h("div", { class: "masthead__tools" },
       button([drawing("clerk"), h("span", {}, copy("clerkOpen"))], () => setClerkOpen(assistant.hidden, { focus: true }), {
-        class: "clerk-toggle", "aria-controls": "assistant", "aria-expanded": String(!assistant.hidden),
+        // "Ask the clerk" keeps the visible word in the name, and tells agent checkers this button opens a chat.
+        class: "clerk-toggle", "aria-label": copy("clerkTitle"), "aria-controls": "assistant", "aria-expanded": String(!assistant.hidden),
       }),
       // One button per language registered in locales/index.js, each named in its own language.
       h("div", { class: "language-toggle", role: "group", "aria-label": copy("language") },
