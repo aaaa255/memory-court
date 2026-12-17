@@ -52,11 +52,20 @@ function setLanguage(next) {
   render(snapshot);
 }
 
+// The Clerk button's name says what pressing it does, and keeps the visible word "Clerk". Agent checkers press a
+// button named for a chat to open one, so while the panel is open the button must not read as one: a checker would
+// press it again while the runtime loads, and close the panel.
+function clerkToggleName(copy, open) {
+  return copy(open ? "clerkClose" : "clerkTitle");
+}
+
 // The clerk's panel sits beside the page. Its script, and the assistant runtime, load the first time it opens.
 function setClerkOpen(open, { focus = false } = {}) {
   assistant.hidden = !open;
   document.body.classList.toggle("clerk-open", open);
-  header.querySelector(".clerk-toggle")?.setAttribute("aria-expanded", String(open));
+  const toggle = header.querySelector(".clerk-toggle");
+  toggle?.setAttribute("aria-expanded", String(open));
+  toggle?.setAttribute("aria-label", clerkToggleName(language(locale), open));
   try {
     sessionStorage.setItem(clerkKey, open ? "open" : "");
   } catch {
@@ -69,7 +78,7 @@ function setClerkOpen(open, { focus = false } = {}) {
     });
     if (focus) assistant.querySelector("#assistant-heading").focus();
   } else if (focus) {
-    header.querySelector(".clerk-toggle")?.focus();
+    toggle?.focus();
   }
 }
 
@@ -109,8 +118,8 @@ function renderShell(copy, route) {
       h("a", { href: links.contribute }, copy("contributeNav"))),
     h("div", { class: "masthead__tools" },
       button([drawing("clerk"), h("span", {}, copy("clerkOpen"))], () => setClerkOpen(assistant.hidden, { focus: true }), {
-        // "Ask the clerk" keeps the visible word in the name, and tells agent checkers this button opens a chat.
-        class: "clerk-toggle", "aria-label": copy("clerkTitle"), "aria-controls": "assistant", "aria-expanded": String(!assistant.hidden),
+        class: "clerk-toggle", "aria-label": clerkToggleName(copy, !assistant.hidden), "aria-controls": "assistant",
+        "aria-expanded": String(!assistant.hidden),
       }),
       // One button per language registered in locales/index.js, each named in its own language.
       h("div", { class: "language-toggle", role: "group", "aria-label": copy("language") },

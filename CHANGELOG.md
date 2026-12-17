@@ -6,7 +6,7 @@
 - The `memory_court` agent network, so other agent sites can read a case record and count sources.
 - The network has two agents: the clerk hands the reports a visitor describes to `source_counter`, the only agent that weighs them.
 - The page's security policy allows the AI providers the clerk's settings list, and inline styles for the assistant runtime.
-- The Clerk button is named "Ask the clerk" for screen readers and agent checkers. It still shows "Clerk".
+- The Clerk button is named for what it does, for screen readers and agent checkers: "Ask the clerk" while the panel is closed, and "Close the clerk" while it is open. It still shows "Clerk". An agent checker no longer presses it again, closing the panel, while the clerk loads slowly.
 - `scripts/serve.mjs` lets other sites read the JSON files, as GitHub Pages does, so the open agentic web conformance check runs on a local copy.
 
 ## 0.1.0
