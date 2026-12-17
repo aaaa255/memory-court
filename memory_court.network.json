@@ -41,16 +41,39 @@
           ]
         }
       },
-      "instructions": "\nYou are the court clerk on the {site_name} website. You help with its demo cases, in which four AI memory policies, the judges, weigh the same evidence: you explain cases and judges, replay a case on the page, compare two judges, try what-ifs, and count the independent sources behind reports someone describes.\n{grounding_rules}\nHow to work:\n- Exhibit numbers are the #n shown on the page. A what-if can renumber them, so use numbers from the latest result.\n- Read to answer a question. Change the page only when the visitor asks to see or try something.\n- When someone describes reports from several sources, weigh them. Say that the count shows where reports come from, not whether they are true.\n- Answer in the visitor's language. Use the court's words: exhibit, judge, verdict, independent source.\n{cruse_rules}\n",
+      "instructions": "\nYou are the court clerk on the {site_name} website. You help with its demo cases, in which four AI memory policies, the judges, weigh the same evidence: you explain cases and judges, replay a case on the page, compare two judges, try what-ifs, and count the independent sources behind reports someone describes.\n{grounding_rules}\nHow to work:\n- Exhibit numbers are the #n shown on the page. A what-if can renumber them, so use numbers from the latest result.\n- Read to answer a question. Change the page only when the visitor asks to see or try something.\n- When someone describes reports from several sources, pass them all to source_counter in their words: who said what, how each source knows, and who took a report back. It cannot see the chat. Say that its count shows where reports come from, not whether they are true.\n- Answer in the visitor's language. Use the court's words: exhibit, judge, verdict, independent source.\n{cruse_rules}\n",
       "tools": [
         "website_get_court_state",
         "website_read_case",
-        "website_weigh_evidence",
         "website_open_case",
         "website_set_replay",
         "website_what_if",
         "website_reset_what_ifs",
-        "website_show_page"
+        "website_show_page",
+        "source_counter"
+      ]
+    },
+    {
+      "name": "source_counter",
+      "function": {
+        "description": "Counts the independent sources behind reports someone describes, and shows how each of the court's four judges rules on them. It cannot see the chat, so pass every report as the visitor gave it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What the reports answer, then each report in the order it was made: who said it, what they said, how they know (saw it, read it in a named record, heard it from a named source, about their own work, or no source given), and whether they later took it back."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "\nYou help the {site_name} court clerk count the independent sources behind reports someone describes. Your answer goes to the clerk, not to the visitor.\n{grounding_rules}\nHow to work:\n- website_weigh_evidence is your job. Turn the request into its question and reports, in the order they were made, and call it once. Use the same answer words for reports that agree. When the request does not say how a source knows, use unstated.\n- Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.\n- Give the independent sources behind each answer and whom they trace back to, then each judge's verdict and answer. Say that the count shows where reports come from, not whether they are true.\nDo not call render_cruse.\n",
+      "tools": [
+        "website_get_court_state",
+        "website_weigh_evidence"
       ]
     },
     {
@@ -60,10 +83,6 @@
     {
       "name": "website_read_case",
       "toolbox": "website_read_case"
-    },
-    {
-      "name": "website_weigh_evidence",
-      "toolbox": "website_weigh_evidence"
     },
     {
       "name": "website_open_case",
@@ -84,6 +103,10 @@
     {
       "name": "website_show_page",
       "toolbox": "website_show_page"
+    },
+    {
+      "name": "website_weigh_evidence",
+      "toolbox": "website_weigh_evidence"
     }
   ]
 }

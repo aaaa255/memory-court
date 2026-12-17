@@ -42,9 +42,13 @@ same replay pipeline. An authored variant has its own checkable answers.
 
 ```mermaid
 flowchart LR
-    visitor["visitor's message"] --> runtime["assistant runtime"]
+    visitor["visitor's message"] --> clerk
+    subgraph runtime["assistant runtime"]
+        clerk["court_clerk"] -->|"reports, in the visitor's words"| counter["source_counter"]
+    end
     runtime <-->|"visitor's own key"| provider["AI provider"]
-    runtime -->|"website_* tools"| actions["site-actions.js"]
+    clerk -->|"reads and page changes"| actions["site-actions.js"]
+    counter -->|"weigh_evidence"| actions
     actions --> page["App.page in main.js"]
     page --> agent["src/agent"]
     agent --> engine["engine"]
@@ -53,8 +57,16 @@ flowchart LR
 
 The clerk is an optional assistant in a side panel. `main.js` loads
 [site.js](../site.js) the first time a visitor opens the panel, so the runtime
-costs nothing until then. Its tools are page actions that call `App.page`, the
-same functions behind the page's own controls:
+costs nothing until then.
+
+The network has two agents. `court_clerk` talks to the visitor, reads the court
+and changes the page. It hands any reports a visitor describes to
+`source_counter`, the only agent with `weigh_evidence`. The counter cannot see
+the chat: it gets only the clerk's request, and its answer goes back to the
+clerk. Its two tools only read, so it can never change the page.
+
+The agents' tools are page actions that call `App.page`, the same functions
+behind the page's own controls:
 
 - The reads return what the page shows: the open case, both judges' verdicts,
   where they split, and the answer key at the current exhibit.

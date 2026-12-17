@@ -1,4 +1,5 @@
-# Memory Court's court clerk. This file is the source of truth for memory_court.network.json.
+# Memory Court's court clerk and its source counter. This file is the source of truth for
+# memory_court.network.json.
 #
 # After changing it or agent-manifest.json, rebuild with the agentify-website skill
 # (https://github.com/cognizant-ai-labs/agentic-web, folder skills/agentify-website), from this folder:
@@ -98,22 +99,53 @@ You are the court clerk on the {site_name} website. You help with its demo cases
 How to work:
 - Exhibit numbers are the #n shown on the page. A what-if can renumber them, so use numbers from the latest result.
 - Read to answer a question. Change the page only when the visitor asks to see or try something.
-- When someone describes reports from several sources, weigh them. Say that the count shows where reports come from, not whether they are true.
+- When someone describes reports from several sources, pass them all to source_counter in their words: who said what, how each source knows, and who took a report back. It cannot see the chat. Say that its count shows where reports come from, not whether they are true.
 - Answer in the visitor's language. Use the court's words: exhibit, judge, verdict, independent source.
 {cruse_rules}
 """,
             # The website actions this agent calls, each as website_ plus the action's name
-            # from agent-manifest.json actions.agentTools.
+            # from agent-manifest.json actions.agentTools, then the source counter. Weighing
+            # is left to source_counter, so this agent cannot weigh reports itself.
             "tools": [
                 "website_get_court_state",
                 "website_read_case",
-                "website_weigh_evidence",
                 "website_open_case",
                 "website_set_replay",
                 "website_what_if",
                 "website_reset_what_ifs",
-                "website_show_page"
+                "website_show_page",
+                "source_counter"
             ]
+        },
+        {
+            # The only agent that weighs reports. It cannot see the chat: it gets only the
+            # request the clerk writes, and its answer goes back to the clerk.
+            "name": "source_counter",
+            "function": {
+                "description": "Counts the independent sources behind reports someone describes, and shows how each of the court's four judges rules on them. It cannot see the chat, so pass every report as the visitor gave it.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "What the reports answer, then each report in the order it was made: who said it, what they said, how they know (saw it, read it in a named record, heard it from a named source, about their own work, or no source given), and whether they later took it back."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You help the {site_name} court clerk count the independent sources behind reports someone describes. Your answer goes to the clerk, not to the visitor.
+{grounding_rules}
+How to work:
+- website_weigh_evidence is your job. Turn the request into its question and reports, in the order they were made, and call it once. Use the same answer words for reports that agree. When the request does not say how a source knows, use unstated.
+- Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.
+- Give the independent sources behind each answer and whom they trace back to, then each judge's verdict and answer. Say that the count shows where reports come from, not whether they are true.
+Do not call render_cruse.
+""",
+            # Two reads: the page's state, which the grounding rules point to, and the weighing.
+            # Neither changes the page.
+            "tools": ["website_get_court_state", "website_weigh_evidence"]
         }
     ]
 }

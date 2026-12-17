@@ -189,7 +189,9 @@ test("the clerk's tools match the manifest and the network, with schema words th
   const specs = toolSpecs(cases.map(item => item.id));
   assert.deepEqual(Object.keys(specs), manifest.actions.agentTools);
   const hocon = await readFile(new URL("../memory_court.hocon", import.meta.url), "utf8");
-  assert.deepEqual([...hocon.matchAll(/"website_([a-z_]+)"/g)].map(match => match[1]), manifest.actions.agentTools);
+  // The agents in the HOCON call every action in the manifest, and no other.
+  const named = new Set([...hocon.matchAll(/"website_([a-z_]+)"/g)].map(match => match[1]));
+  assert.deepEqual([...named].sort(), [...manifest.actions.agentTools].sort());
   const network = manifest.networks[0];
   assert.deepEqual(JSON.parse(/"sample_queries":\s*(\[[^\]]*\])/.exec(hocon)[1]), network.sample_queries);
   assert.equal(/"description":\s*("[^"]*")/.exec(hocon)[1], JSON.stringify(network.description));

@@ -45,7 +45,7 @@ node scripts/serve.mjs
 
 其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做两种读取：读一个案例的记录、数一组说法的来源，不能改动任何页面。想看回放，它们的访客要打开本站。
 
-书记员遵循 [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) 规范。它的指令在 [memory_court.hocon](memory_court.hocon)，工具是 [site-actions.js](site-actions.js) 里的页面动作，它们怎样接到引擎见[架构说明](docs/architecture.md#the-court-clerk)。改了 HOCON 文件或 [agent-manifest.json](agent-manifest.json) 之后，在那个仓库的克隆里用 agentify-website 技能重新生成网络文件：
+书记员遵循 [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) 规范。它的网络有两个智能体：`court_clerk` 和你对话、操作页面，遇到你描述的几条说法，就交给唯一负责数来源的 `source_counter`。它们的指令在 [memory_court.hocon](memory_court.hocon)，工具是 [site-actions.js](site-actions.js) 里的页面动作，它们怎样接到引擎见[架构说明](docs/architecture.md#the-court-clerk)。改了 HOCON 文件或 [agent-manifest.json](agent-manifest.json) 之后，在那个仓库的克隆里用 agentify-website 技能重新生成网络文件：
 
 ```sh
 node <agentic-web>/skills/agentify-website/scripts/build_network.mjs memory_court.hocon --manifest agent-manifest.json

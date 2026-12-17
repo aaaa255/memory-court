@@ -57,8 +57,10 @@ case record and the source count, and nothing that changes a page. To see a
 replay, their visitors open this site.
 
 The clerk follows the [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web)
-spec. Its instructions are in [memory_court.hocon](memory_court.hocon), and its
-tools are page actions in [site-actions.js](site-actions.js). See the
+spec. Its network has two agents: `court_clerk` talks to you and works the page,
+and hands any reports you describe to `source_counter`, the only agent that
+weighs them. Their instructions are in [memory_court.hocon](memory_court.hocon),
+and their tools are page actions in [site-actions.js](site-actions.js). See the
 [architecture map](docs/architecture.md#the-court-clerk) for how they reach the
 engine. After you change the HOCON file or
 [agent-manifest.json](agent-manifest.json), rebuild the network file with the
