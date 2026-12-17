@@ -21,12 +21,35 @@ node scripts/serve.mjs
 ```
 
 打开[本地页面](http://127.0.0.1:8080/)。**无需 `npm install`、API 密钥或构建步骤。**
+只有可选的[书记员](#问书记员)需要密钥，用的是你自己的。
 
 ## 可以做什么
 
 - **回放**每件证物。指向一个判决，图上会亮出它依据的说法。
 - **做假设实验**，撤回、删除或改变证物的依据，找出分岔点。
 - **查看上诉和排行榜**，在检查点对照作者写的理想判决，并比较不同策略。
+- **问书记员**，让它带你看这些，或者帮你掂量你自己听到的说法。
+
+## 问书记员
+
+点顶栏的**书记员**，打开在你浏览器里运行的 AI 助手。你可以让它：
+
+- 讲解案例、证物或某位法官的规则；
+- 把案例打开到任意一件证物，并排放任意两位法官；
+- 做一次假设实验，再撤销；
+- 数一数你描述的几条说法背后有几个独立来源，并说明每位法官会怎么判。
+
+它不能核实一个说法在现实中是否属实，不能上网搜索，也不能改动案例库。新案例和新法官仍然通过 pull request 加入。
+
+书记员用的是你自己的 AI 服务密钥，例如 Otari、OpenRouter、Google AI Studio、Groq、OpenAI 或 Anthropic。在面板的 **⚙ AI model settings** 里添加。你的消息和书记员读到的案例数据会发给你选的服务商。密钥只保存在这个浏览器里、只给本站用。要删除它，先在设置里删掉保存的配置，再关闭标签页。
+
+其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做两种读取：读一个案例的记录、数一组说法的来源，不能改动任何页面。想看回放，它们的访客要打开本站。
+
+书记员遵循 [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) 规范。它的指令在 [memory_court.hocon](memory_court.hocon)，工具是 [site-actions.js](site-actions.js) 里的页面动作，它们怎样接到引擎见[架构说明](docs/architecture.md#the-court-clerk)。改了 HOCON 文件或 [agent-manifest.json](agent-manifest.json) 之后，在那个仓库的克隆里用 agentify-website 技能重新生成网络文件：
+
+```sh
+node <agentic-web>/skills/agentify-website/scripts/build_network.mjs memory_court.hocon --manifest agent-manifest.json
+```
 
 ## 为什么做记忆法庭
 
@@ -66,7 +89,7 @@ node scripts/serve.mjs
 
 ## 项目结构
 
-`cases/` 存案例，`src/engine/` 算判决，`src/ui/` 渲染界面，`scripts/` 提供命令，`docs/` 和 `test/` 放文档与测试。详见[架构说明](docs/architecture.md)。
+`cases/` 存案例，`src/engine/` 算判决，`src/ui/` 渲染界面，`scripts/` 提供命令，`docs/` 和 `test/` 放文档与测试。书记员由根目录的 `site.js`、`site-actions.js`、`memory_court.hocon` 和 `agent-manifest.json`，以及 `src/agent/`、`bridge/` 和 `runtime/` 组成。详见[架构说明](docs/architecture.md)。
 
 ## 路线图
 
@@ -82,4 +105,4 @@ node scripts/serve.mjs
 
 ## 许可证
 
-[MIT](LICENSE)
+[MIT](LICENSE)。`runtime/` 里的助手运行时原样来自 [agentic-web](https://github.com/cognizant-ai-labs/agentic-web)，采用 [Apache License 2.0](runtime/LICENSE.txt)。

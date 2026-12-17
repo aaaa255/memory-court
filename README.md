@@ -23,12 +23,50 @@ node scripts/serve.mjs
 ```
 
 Open [the local site](http://127.0.0.1:8080/). **No `npm install`. No API keys. No build step.**
+Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 
 ## What you can do
 
 - **Replay** a case one exhibit at a time. Point at a verdict to light up the reports it rests on.
 - **Try a what-if** by withdrawing, removing, or changing the basis of an exhibit and finding where the timeline branches.
 - **Read an appeal and compare judges.** At checkpoints, compare the verdict with the case author's answer. The leaderboard aggregates all base cases and variants.
+- **Ask the clerk** to walk you through any of this, or to weigh reports of your own.
+
+## Ask the clerk
+
+Press **Clerk** in the top bar to open the court clerk, an AI assistant that
+runs in your browser. Ask it to:
+
+- explain a case, an exhibit, or a judge's rule;
+- open a case at any exhibit, with any two judges side by side;
+- try a what-if, then undo it;
+- count the independent sources behind reports you describe, and show how each judge would rule.
+
+It cannot check whether a claim is true in the world, search the web, or
+change the case library. New cases and judges still arrive as pull requests.
+
+The clerk uses your own key for an AI provider, such as Otari, OpenRouter,
+Google AI Studio, Groq, OpenAI, or Anthropic. Add it under **⚙ AI model
+settings** in the panel. Your messages, and the case data the clerk reads, go
+to the provider you choose. The key is saved in this browser for this site. To
+remove it, delete the saved setup in the settings, then close the tab.
+
+Other agent sites can call the clerk at its network URL,
+`https://aaaa255.github.io/memory-court/memory_court`. They get two reads, a
+case record and the source count, and nothing that changes a page. To see a
+replay, their visitors open this site.
+
+The clerk follows the [Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web)
+spec. Its instructions are in [memory_court.hocon](memory_court.hocon), and its
+tools are page actions in [site-actions.js](site-actions.js). See the
+[architecture map](docs/architecture.md#the-court-clerk) for how they reach the
+engine. After you change the HOCON file or
+[agent-manifest.json](agent-manifest.json), rebuild the network file with the
+agentify-website skill from a clone of that repository:
+
+```sh
+node <agentic-web>/skills/agentify-website/scripts/build_network.mjs memory_court.hocon --manifest agent-manifest.json
+```
 
 ## Why this matters
 
@@ -73,10 +111,17 @@ Read [CONTRIBUTING](CONTRIBUTING.md) before your first pull request.
 ```text
 memory-court/
 ├── index.html
+├── site.js               the clerk's panel
+├── site-actions.js       the clerk's tools on this page
+├── memory_court.hocon    the clerk's instructions
+├── agent-manifest.json
+├── bridge/               the reads other agent sites may call
+├── runtime/              the assistant runtime, Apache-2.0
 ├── cases/
 ├── docs/
 ├── scripts/
 ├── src/
+│   ├── agent/
 │   ├── engine/
 │   └── ui/
 └── test/
@@ -108,4 +153,6 @@ Your name joins this list when your first change is merged. GitHub also keeps th
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The assistant runtime in `runtime/` comes unchanged from
+[agentic-web](https://github.com/cognizant-ai-labs/agentic-web) under the
+[Apache License 2.0](runtime/LICENSE.txt).

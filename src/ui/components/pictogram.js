@@ -89,8 +89,16 @@ export const JUDGE_MARKS = {
   ],
 };
 
-/* What the what-if menu does to a report, and how a report's author can know it. */
+/* What the what-if menu does to a report, how a report's author can know it, and the court clerk who answers
+   questions. */
 export const MARKS = {
+  // The clerk: a speech bubble with three dots.
+  clerk: [
+    ["path", { d: "M6 1.6H18Q20.4 1.6 20.4 4V7.8Q20.4 10.2 18 10.2H11.4L7.6 13V10.2H6Q3.6 10.2 3.6 7.8V4Q3.6 1.6 6 1.6Z" }],
+    ["circle", { cx: 8.4, cy: 5.9, r: 1, class: "pictogram__solid" }],
+    ["circle", { cx: 12, cy: 5.9, r: 1, class: "pictogram__solid" }],
+    ["circle", { cx: 15.6, cy: 5.9, r: 1, class: "pictogram__solid" }],
+  ],
   // Withdraw the report.
   "edit.retract": [
     ["circle", { cx: 12, cy: 7, r: 3.4, class: "pictogram__hollow" }],

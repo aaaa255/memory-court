@@ -1,6 +1,6 @@
 import { button, h } from "../dom.js";
 import { formatExhibitList } from "../i18n.js";
-import { exhibitNumber, removalIds } from "../model.js";
+import { exhibitNumber, removalIds, whatIfChoices } from "../model.js";
 import { drawing } from "./pictogram.js";
 
 /* The what-if menu for one exhibit. Each choice carries a drawing of what it does to the exhibit's dot: struck out,
@@ -9,7 +9,7 @@ import { drawing } from "./pictogram.js";
 export function whatIfMenu(model, exhibit, copy, locale, onEdit, onOpen) {
   const { id, type } = exhibit;
   const dependentIds = removalIds(model.caseData, id).slice(1);
-  const retractable = type === "record" || type === "statement";
+  const offered = whatIfChoices(exhibit);
   const confirmation = h("div", { class: "what-if__section", hidden: true },
     h("p", {}, copy("confirmRemove", {
       numbers: formatExhibitList(dependentIds.map(dependent => exhibitNumber(model, dependent)), locale),
@@ -30,13 +30,13 @@ export function whatIfMenu(model, exhibit, copy, locale, onEdit, onOpen) {
   }, { class: "menu-action" });
   const choices = [
     ["observed", "firsthand"], ["self", "saysSelf"], ["unstated", "gaveNoSource"],
-  ].filter(([basis]) => basis !== exhibit.basis?.type);
+  ].filter(([basis]) => offered.includes(basis));
 
   return h("details", { class: "what-if", on: { toggle: event => { if (event.currentTarget.open) onOpen(); } } },
     h("summary", { title: copy("whatIf"), "aria-label": copy("whatIfFor", { number: exhibitNumber(model, id) }) }, "⋯"),
     h("div", { class: "what-if__panel" },
       h("p", { class: "eyebrow" }, copy("whatIf")),
-      retractable && button([drawing("edit.retract"), copy("retractExhibit")], () => onEdit(id, "retract"),
+      offered.includes("retract") && button([drawing("edit.retract"), copy("retractExhibit")], () => onEdit(id, "retract"),
         { class: "menu-action" }),
       remove, confirmation,
       type === "statement" && h("details", { class: "what-if__basis" },

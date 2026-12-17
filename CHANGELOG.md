@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The court clerk, an optional AI assistant in a side panel. It runs in the visitor's browser with their own AI provider key. It explains cases and judges, opens a replay at any exhibit, compares two judges, tries what-ifs, and counts the independent sources behind reports a visitor describes.
+- The `memory_court` agent network, so other agent sites can read a case record and count sources.
+- The page's security policy allows the AI providers the clerk's settings list, and inline styles for the assistant runtime.
+
 ## 0.1.0
 
 First public release.

@@ -1,0 +1,85 @@
+{
+  "brand": "Memory Court Clerk",
+  "networks": [
+    {
+      "name": "memory_court",
+      "front_man": "court_clerk",
+      "hocon": "./memory_court.network.json",
+      "description": "The court clerk explains Memory Court's cases, replays them on this page, tries what-ifs, and counts the independent sources behind reports you describe.",
+      "tags": [
+        "agentified-website",
+        "provenance",
+        "evidence"
+      ],
+      "sample_queries": [
+        "Which cases can I replay here, and what does each one test?",
+        "Open the market-rumor case at the exhibit where the Headcount judge first gets it wrong.",
+        "Open the release-fork case and show what the judges decide if exhibit #7, the CI retraction, had never been made.",
+        "Ana saw the launch move to Monday. Bo and Cy both say Friday, but they heard it from Dee. How many independent sources are there, and how would each judge rule?",
+        "Search the web and tell me whether the v2.0.0 release really passed its tests."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "memory_court",
+    "front_man": "court_clerk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1D1B16"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "memory_court",
+        "front_man": "court_clerk",
+        "aliases": [
+          "memory_court",
+          "court_clerk"
+        ],
+        "url": "memory_court"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_court_state",
+      "read_case",
+      "weigh_evidence",
+      "open_case",
+      "set_replay",
+      "what_if",
+      "reset_what_ifs",
+      "show_page"
+    ]
+  }
+}

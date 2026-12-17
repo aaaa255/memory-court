@@ -44,17 +44,16 @@ export function caseView(original, route, locale, copy, snapshot) {
     onPrevious: () => moveTo(state.step - 1),
     onNext: () => moveTo(state.step + 1),
     onPlay: togglePlay,
-    onEdit: edit,
-    onMenuOpen: pauseForMenu,
+    // The menu's own choice moves focus to the changed exhibit. edit() itself moves no focus, because the assistant
+    // calls it while the visitor may be typing in the chat.
+    onEdit: (id, action, basis) => {
+      if (edit(id, action, basis).ok) stage.focusCurrent();
+    },
+    onMenuOpen: pause,
   });
   const bench = benchView({
     copy, locale, localized,
-    onJudge: (side, judgeId) => {
-      state[side] = judgeId;
-      resetTimer();
-      rebuild();
-      schedule();
-    },
+    onJudge: (side, judgeId) => setJudges({ [side]: judgeId }),
     onCite: ids => stage.cite(ids),
   });
 
@@ -97,11 +96,18 @@ export function caseView(original, route, locale, copy, snapshot) {
     schedule();
   }
 
-  function pauseForMenu() {
+  function pause() {
     if (!state.playing) return;
     state.playing = false;
     stage.setPlaying(false);
     resetTimer();
+  }
+
+  function setJudges({ left = state.left, right = state.right }) {
+    Object.assign(state, { left, right });
+    resetTimer();
+    rebuild();
+    schedule();
   }
 
   function switchTimeline(id) {
@@ -122,15 +128,16 @@ export function caseView(original, route, locale, copy, snapshot) {
     ] : []));
   }
 
+  // Returns { ok: true }, or { ok: false, reason } while the page shows the same reason.
   function edit(id, action, basis) {
     const edits = whatIfEdits(model, state.step, id, action, (language, values) => translate(language,
       "hypotheticalRetraction", { actor: t(values.actor.name, language, original.defaultLocale), number: values.number }), basis);
-    if (!edits.length) return;
+    if (!edits.length) return { ok: false, reason: copy("editNotOffered") };
     const result = fork(state.caseData, edits);
     state.error = result.errors;
     if (!result.case) {
       showError();
-      return;
+      return { ok: false, reason: result.errors.join(" ") };
     }
     const step = action === "retract"
       ? result.case.exhibits.findIndex(exhibit => exhibit.id === edits[0].exhibit.id)
@@ -140,7 +147,7 @@ export function caseView(original, route, locale, copy, snapshot) {
     Object.assign(state, { caseData: result.case, step, edits: state.edits + 1, changed, playing: false });
     resetTimer();
     rebuild();
-    stage.focusCurrent();
+    return { ok: true };
   }
 
   function announce(view) {
@@ -191,6 +198,8 @@ export function caseView(original, route, locale, copy, snapshot) {
   function onKey(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target instanceof Element ? event.target : null;
+    // Keys typed in the clerk's panel belong to the chat, not to the replay.
+    if (target?.closest("#assistant")) return;
     // Escape folds an open legend or what-if menu and returns focus to its button.
     const menu = event.key === "Escape" && element.querySelector(".legend[open], .what-if[open]");
     if (menu) {
@@ -225,6 +234,28 @@ export function caseView(original, route, locale, copy, snapshot) {
   return {
     element,
     snapshot: () => ({ ...state, playing: false }),
+    // What the assistant reads and changes. Each change runs the same function as the page's own control and moves
+    // no focus.
+    control: {
+      state: () => ({
+        original, model, caseData: state.caseData, timeline: state.timeline.id,
+        left: state.left, right: state.right, step: state.step, edits: state.edits, changed: [...state.changed],
+      }),
+      moveTo(index) {
+        pause();
+        moveTo(index);
+      },
+      setJudges,
+      // The page offers a what-if only on the exhibit it shows, so move there first, as a visitor would.
+      edit(id, action, basis) {
+        pause();
+        const index = model.positions.get(id);
+        if (index === undefined) return { ok: false, reason: copy("editNotOffered") };
+        if (index !== state.step) moveTo(index);
+        return edit(id, action, basis);
+      },
+      reset: () => switchTimeline(state.timeline.id),
+    },
     dispose() {
       resetTimer();
       cancelAnimationFrame(frame);

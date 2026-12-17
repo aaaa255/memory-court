@@ -1,3 +1,7 @@
+import { caseRecord, courtState, noCase, planOpenCase, planReplay, planWhatIf } from "../agent/court.js";
+import { weighEvidence } from "../agent/weigh.js";
+import { App } from "./app.js";
+import { drawing } from "./components/pictogram.js";
 import { links } from "./config.js";
 import { loadLibrary, problemText } from "./data.js";
 import { button, h } from "./dom.js";
@@ -14,12 +18,20 @@ const main = document.querySelector("#main-content");
 const header = document.querySelector("#site-header");
 const footer = document.querySelector("#site-footer");
 const skip = document.querySelector(".skip-link");
+const assistant = document.querySelector("#assistant");
 const storedKey = "memory-court.locale";
+const clerkKey = "memory-court.clerk";
 const local = location.protocol === "file:";
+const pages = { home: "#/", docket: "#/docket", judges: "#/judges" };
 let library;
 let failure;
 let activeView;
 let locale = "en";
+let clerkLoad;
+let markReady;
+const ready = new Promise(resolve => {
+  markReady = resolve;
+});
 
 try {
   const stored = localStorage.getItem(storedKey);
@@ -38,7 +50,35 @@ function setLanguage(next) {
     // Keep the new choice for this tab.
   }
   render(snapshot);
-  header.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
+}
+
+// The clerk's panel sits beside the page. Its script, and the assistant runtime, load the first time it opens.
+function setClerkOpen(open, { focus = false } = {}) {
+  assistant.hidden = !open;
+  document.body.classList.toggle("clerk-open", open);
+  header.querySelector(".clerk-toggle")?.setAttribute("aria-expanded", String(open));
+  try {
+    sessionStorage.setItem(clerkKey, open ? "open" : "");
+  } catch {
+    // The panel just starts closed on the next visit.
+  }
+  if (open) {
+    clerkLoad ??= import("../../site.js").catch(error => {
+      assistant.querySelector("#assistant-status").textContent = language(locale)("clerkFailed");
+      console.error("The clerk could not load", error);
+    });
+    if (focus) assistant.querySelector("#assistant-heading").focus();
+  } else if (focus) {
+    header.querySelector(".clerk-toggle")?.focus();
+  }
+}
+
+function renderClerk(copy) {
+  assistant.querySelector("#assistant-heading").textContent = copy("clerkTitle");
+  assistant.querySelector(".assistant__note").textContent = copy("clerkNote");
+  const close = assistant.querySelector(".assistant__close");
+  close.setAttribute("aria-label", copy("clerkClose"));
+  close.title = copy("clerkClose");
 }
 
 function fileHelp(copy) {
@@ -67,16 +107,22 @@ function renderShell(copy, route) {
       h("a", { href: "#/docket", "aria-current": route.page === "docket" ? "page" : null }, copy("docketNav")),
       h("a", { href: "#/judges", "aria-current": route.page === "judges" ? "page" : null }, copy("judgesNav")),
       h("a", { href: links.contribute }, copy("contributeNav"))),
-    // One button per language registered in locales/index.js, each named in its own language.
-    h("div", { class: "language-toggle", role: "group", "aria-label": copy("language") },
-      Object.keys(locales).map((id, index) => [
-        index > 0 && h("span", { "aria-hidden": "true" }, "|"),
-        button(translate(id, "languageName"), () => setLanguage(id), {
-          lang: translate(id, "languageTag"), "aria-pressed": String(locale === id),
-        }),
-      ]))));
+    h("div", { class: "masthead__tools" },
+      button([drawing("clerk"), h("span", {}, copy("clerkOpen"))], () => setClerkOpen(assistant.hidden, { focus: true }), {
+        class: "clerk-toggle", "aria-controls": "assistant", "aria-expanded": String(!assistant.hidden),
+      }),
+      // One button per language registered in locales/index.js, each named in its own language.
+      h("div", { class: "language-toggle", role: "group", "aria-label": copy("language") },
+        Object.keys(locales).map((id, index) => [
+          index > 0 && h("span", { "aria-hidden": "true" }, "|"),
+          button(translate(id, "languageName"), () => {
+            setLanguage(id);
+            header.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
+          }, { lang: translate(id, "languageTag"), "aria-pressed": String(locale === id) }),
+        ])))));
   footer.replaceChildren(h("div", { class: "page-width footer__inner" }, copy("footer"),
     links.firstIssues && [" · ", h("a", { href: links.firstIssues }, copy("firstIssues"))]));
+  renderClerk(copy);
 }
 
 // `shell` redraws the header and footer too. Finishing the first load leaves them alone, so a language button
@@ -110,6 +156,76 @@ function render(snapshot, shell = true) {
   main.replaceChildren(...diagnostics(copy), activeView.element);
 }
 
+// Opens a page the way a link would. pushState fires no hashchange, so the page draws once and focus stays where the
+// visitor is, which may be the clerk's chat. Back and Forward still work through hashchange.
+function show(href) {
+  history.pushState(null, "", href);
+  render();
+  window.scrollTo(0, 0);
+}
+
+const openReplay = () => (parseRoute(location.hash).page === "case" ? activeView?.control ?? null : null);
+const notLoaded = () => ({ ok: false, reason: failure ? "The case library could not load." : "The case library is still loading. Try again in a moment." });
+
+/* The page object the clerk's tools call (site-actions.js). Each change checks its input in src/agent/court.js, then
+   runs the same view function as the page's own control, and returns what the page shows afterwards. */
+App.page = {
+  ready,
+  caseIds: () => library?.cases.map(item => item.id) ?? [],
+  getState: () => courtState({
+    cases: library?.cases, page: parseRoute(location.hash).page, locale, replay: openReplay()?.state(),
+    problem: failure && problemText(language("en"), failure),
+  }),
+  readCase({ caseId, timeline, language: chosen = locale }) {
+    if (!library) return notLoaded();
+    const original = library.cases.find(item => item.id === caseId);
+    if (!original) return { ok: false, reason: `There is no case "${caseId}".`, field: "caseId" };
+    return caseRecord(original, { timeline, locale: Object.hasOwn(locales, chosen) ? chosen : locale });
+  },
+  weighEvidence,
+  openCase(args) {
+    if (!library) return notLoaded();
+    const plan = planOpenCase(library.cases, args);
+    if (!plan.ok) return plan;
+    show(plan.href);
+    return App.page.getState();
+  },
+  setReplay(args) {
+    const control = openReplay();
+    const plan = planReplay(control?.state(), args);
+    if (!plan.ok) return plan;
+    if (plan.sides.left || plan.sides.right) control.setJudges(plan.sides);
+    if (plan.step !== undefined) control.moveTo(plan.step);
+    return App.page.getState();
+  },
+  whatIf(args) {
+    const control = openReplay();
+    const plan = planWhatIf(control?.state(), args);
+    if (!plan.ok) return plan;
+    const result = control.edit(plan.exhibitId, plan.action, plan.basis);
+    return result.ok ? App.page.getState() : result;
+  },
+  resetWhatIfs() {
+    const control = openReplay();
+    if (!control) return noCase();
+    if (!control.state().edits) return { ok: false, reason: "There are no what-if changes to undo." };
+    control.reset();
+    return App.page.getState();
+  },
+  showPage({ page, language: next }) {
+    if (page === undefined && next === undefined) return { ok: false, reason: "Say which page to show or which language to use." };
+    if (page !== undefined && !Object.hasOwn(pages, page)) {
+      return { ok: false, reason: `Pages: ${Object.keys(pages).join(", ")}.`, field: "page" };
+    }
+    if (next !== undefined && !Object.hasOwn(locales, next)) {
+      return { ok: false, reason: `Languages: ${Object.keys(locales).join(", ")}.`, field: "language" };
+    }
+    if (next !== undefined) setLanguage(next);
+    if (page !== undefined) show(pages[page]);
+    return App.page.getState();
+  },
+};
+
 skip.addEventListener("click", event => {
   event.preventDefault();
   main.focus();
@@ -118,10 +234,26 @@ skip.addEventListener("click", event => {
 window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);
-  main.focus({ preventScroll: true });
+  // A visitor typing to the clerk keeps the focus in the chat.
+  if (!assistant.contains(document.activeElement)) main.focus({ preventScroll: true });
+});
+assistant.querySelector(".assistant__close").addEventListener("click", () => setClerkOpen(false, { focus: true }));
+// Escape closes an agent card the runtime opened in the panel, or else the panel itself.
+assistant.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  const card = assistant.querySelector("#ns-modal:not([hidden]) .ns-modal-close");
+  if (card) card.click();
+  else setClerkOpen(false, { focus: true });
 });
 
 render();
+try {
+  // Open the panel again after a reload, or after a provider's sign-in page sends the visitor back.
+  if (sessionStorage.getItem(clerkKey) === "open") setClerkOpen(true);
+} catch {
+  // Storage is off: the panel starts closed.
+}
 if (!local) {
   try {
     library = await loadLibrary();
@@ -130,3 +262,4 @@ if (!local) {
   }
   render(undefined, false);
 }
+markReady();

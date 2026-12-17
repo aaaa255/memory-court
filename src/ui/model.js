@@ -120,6 +120,19 @@ export function removalIds(caseData, exhibitId) {
   return [exhibitId, ...dependents(caseData, exhibitId)];
 }
 
+/**
+ * The what-ifs one exhibit offers: retract a record or statement, remove any exhibit, or give a statement another
+ * basis. The page's what-if menu and the assistant both offer exactly these.
+ */
+export function whatIfChoices(exhibit) {
+  const choices = ["remove"];
+  if (exhibit.type === "record" || exhibit.type === "statement") choices.unshift("retract");
+  if (exhibit.type === "statement") {
+    choices.push(...["observed", "self", "unstated"].filter(basis => basis !== exhibit.basis?.type));
+  }
+  return choices;
+}
+
 export function whatIfEdits(model, currentStep, exhibitId, action, translations, basisType) {
   const { caseData, positions, actors } = model;
   const index = positions.get(exhibitId);

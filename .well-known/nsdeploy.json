@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "memory_court",
+      "front_man": "court_clerk",
+      "aliases": [
+        "memory_court",
+        "court_clerk"
+      ],
+      "url": "memory_court"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

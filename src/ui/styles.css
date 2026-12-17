@@ -56,7 +56,11 @@ button:disabled { opacity: .35; cursor: default; }
 .masthead nav { display: flex; gap: clamp(.85rem, 2.3vw, 2rem); align-items: center; font-size: .95rem; }
 .masthead nav a { text-decoration: none; }
 .masthead nav a:hover, .masthead nav a[aria-current] { text-decoration: underline; }
-.language-toggle { justify-self: end; display: flex; gap: .28rem; align-items: center; font-size: .9rem; }
+.masthead__tools { justify-self: end; display: flex; gap: 1.1rem; align-items: center; }
+.language-toggle { display: flex; gap: .28rem; align-items: center; font-size: .9rem; }
+.clerk-toggle { display: inline-flex; gap: .4rem; align-items: center; min-height: 2.3rem; padding: .3rem .85rem .3rem .65rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--surface); font: 650 .9rem/1.2 var(--display); }
+.clerk-toggle .pictogram { width: 1.45em; height: .85em; }
+.clerk-toggle:hover, .clerk-toggle[aria-expanded="true"] { background: var(--ink); color: var(--surface); }
 .language-toggle button { padding: .35rem; background: transparent; border: 0; }
 .language-toggle button[aria-pressed="true"] { color: var(--ink); font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 .footer__inner { border-block-start: 1px solid var(--line); padding-block: 1.35rem 1.75rem; font-size: .85rem; }
@@ -350,6 +354,58 @@ body:has(.cover) #site-footer { display: none; }
 @keyframes missing-link { from { stroke-dashoffset: 120; opacity: 0; } }
 @keyframes missing-slot { from { opacity: 0; transform: scale(.4); } }
 
+/* The clerk's panel (index.html #assistant). The assistant runtime in runtime/ draws the chat inside #agent-app and
+   reads the --ns-* colours, which keep the site's one palette: ink, paper and the brick accent. White text sits on
+   --ns-primary and --ns-accent, so both stay dark. */
+.assistant { position: fixed; z-index: 15; inset: 0 0 0 auto; width: min(30rem, 100vw); display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.1rem 1.4rem; overflow-y: auto; background: var(--surface); border-inline-start: 1px solid var(--line); box-shadow: -28px 0 48px -40px rgb(var(--shadow-rgb) / .55); }
+/* The panel scrolls as a whole. Its parts keep their full height instead of shrinking into each other. */
+.assistant > *, #agent-app > * { flex-shrink: 0; }
+.assistant__bar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+.assistant__bar h2:focus { outline: none; }
+.assistant__close { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border: 1px solid rgb(var(--ink-rgb) / .25); border-radius: 50%; background: transparent; font-size: 1.35rem; line-height: 1; }
+.assistant__close:hover { border-color: var(--ink); }
+.assistant__note { font-size: .95rem; }
+#assistant-status { font-weight: 650; }
+@media (width >= 1100px) {
+  body.clerk-open { padding-inline-end: 30rem; }
+}
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: #FFFCF5;
+  --ns-fg: #1D1B16;
+  --ns-primary: #1D1B16;
+  --ns-accent: #A23B2A;
+  --ns-border: #D9D3C3;
+  --ns-panelbg: #FFFCF5;
+  --ns-msgbg: #EFEADF;
+  --ns-muted: #4A463C;
+  display: flex; flex-direction: column; gap: .75rem;
+}
+/* Set once the runtime has mounted the chat, so a failed load leaves no empty box. The runtime's chat is at least
+   480px tall. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: clamp(30rem, 70vh, 44rem); }
+#agent-app.ns-composed-app [data-ns-slot="agents"] { max-height: 22rem; overflow: auto; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+/* The site's own rules reach the runtime's controls and text. Undo the ones that change them. */
+#agent-app p { margin-block: .35em; }
+#agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label, #agent-app .ns-w-multi label, #agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+/* The runtime adds its dialogs to <body>, outside #agent-app. */
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em var(--display); }
+body > dialog button { margin-right: 8px; }
+
 @media (width < 900px) {
   .cover { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .cover-card { justify-self: stretch; width: 100%; }
@@ -364,7 +420,10 @@ body:has(.cover) #site-footer { display: none; }
   .page-width { width: calc(100% - 1.55rem); }
   .masthead { grid-template-columns: 1fr auto; gap: .25rem .55rem; padding-block: .5rem; }
   .masthead nav { grid-row: 2; grid-column: span 2; justify-self: start; }
-  .language-toggle { grid-row: 1; grid-column: 2; }
+  .masthead__tools { grid-row: 1; grid-column: 2; gap: .5rem; }
+  /* The word stays for screen readers, as .sr-only does. */
+  .clerk-toggle { position: relative; padding-inline: .65rem; }
+  .clerk-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .docket-list, .judge-list { grid-template-columns: minmax(0, 1fr); }
   .docket-page .page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .docket-page .page-head__count { justify-self: start; }

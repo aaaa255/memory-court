@@ -21,7 +21,23 @@ test("all relative UI imports resolve to local files", async () => {
 
 test("the entry page has the requested policy and references existing local assets", async () => {
   const { url, text } = await readEntryPage();
-  assert.ok(text.includes("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"));
+  const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(text)?.[1] ?? "";
+  const directives = Object.fromEntries(policy.split(";").map(part => part.trim().split(/\s+/))
+    .map(([name, ...values]) => [name, values]));
+  assert.deepEqual(directives["default-src"], ["'self'"]);
+  assert.deepEqual(directives["script-src"], ["'self'"]);
+  assert.deepEqual(directives["img-src"], ["'self'", "data:"]);
+  // The clerk's runtime adds its own <style> element and a few style attributes. Images, fonts and connections stay
+  // limited, so styles cannot send anything out.
+  assert.deepEqual(directives["style-src"], ["'self'", "'unsafe-inline'"]);
+  // Besides this site, the page reaches only the AI providers the clerk's settings offer, each by its exact origin.
+  assert.equal(directives["connect-src"][0], "'self'");
+  for (const origin of directives["connect-src"].slice(1)) {
+    assert.equal(new URL(origin).protocol, "https:", origin);
+    assert.equal(new URL(origin).origin, origin);
+  }
+  assert.deepEqual(directives["base-uri"], ["'none'"]);
+  assert.deepEqual(directives["form-action"], ["'none'"]);
   const assets = [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)];
   assert.equal(assets.length, 3);
   for (const [, path] of assets) {
