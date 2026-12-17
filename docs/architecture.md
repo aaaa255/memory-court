@@ -104,4 +104,5 @@ The [CI workflow](../.github/workflows/ci.yml) runs the tests, validator, and
 leaderboard on Node.js 22 and 24. For a hosted copy, select GitHub Actions
 under the repository's Pages source setting. The
 [Pages workflow](../.github/workflows/pages.yml) publishes the repository root
-on a push to main or a manual run.
+on a push to main or a manual run. It uploads the site in one job and deploys it
+in another, so when a deploy fails, re-run the failed job: it reuses the upload.

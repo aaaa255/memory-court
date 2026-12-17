@@ -8,6 +8,7 @@
 - The page's security policy allows the AI providers the clerk's settings list, and inline styles for the assistant runtime.
 - The Clerk button is named for what it does, for screen readers and agent checkers: "Ask the clerk" while the panel is closed, and "Close the clerk" while it is open. It still shows "Clerk". An agent checker no longer presses it again, closing the panel, while the clerk loads slowly.
 - `scripts/serve.mjs` lets other sites read the JSON files, as GitHub Pages does, so the open agentic web conformance check runs on a local copy.
+- The Pages workflow uploads the site and deploys it in separate jobs. A deploy no longer fails when GitHub has not yet listed the upload, and a failed deploy can be re-run alone.
 
 ## 0.1.0
 
