@@ -5,8 +5,9 @@ English | [简体中文](README.zh-CN.md)
 **Count sources, not voices.**
 
 Memory Court replays how memory policies evaluate the same evidence. Change
-one exhibit and follow each judge's verdict back to its sources. Three
-fictional cases cover a software release, a market rumor, and a retracted paper.
+one exhibit and follow each judge's verdict back to its sources. Four
+fictional cases cover a software release, a market rumor, a retracted paper,
+and a deadline that three agent websites pass along.
 
 <img src="docs/images/replay.png" alt="The release replay at exhibit 7. The CI record is withdrawn and its dependent reports fade. Headcount still says Ship, while Provenance says Hold.">
 

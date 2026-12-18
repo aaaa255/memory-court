@@ -46,11 +46,12 @@ Gullible, Latest, and Headcount pick a side while Provenance rules contested.
 ## Stale value
 
 <img src="images/errors/stale-value.svg" width="52" height="32" align="left" alt=""> A judge retains evidence superseded by an authorized replacement. For
-example, an organizer moves a Thursday meeting to Friday and a judge keeps
-citing the Thursday booking. Headcount retains a superseded exhibit and
-Gullible ignores replacements. The
-[replacement regression test](../test/engine.test.js) demonstrates this
-behavior. No shipped checkpoint currently earns this label.
+example, an organizer moves a contest deadline from Friday to Sunday, after
+three agent websites have passed Friday along. At
+[Three agents, one source, exhibit 6](http://127.0.0.1:8080/#/case/agent-relay?step=e6&left=headcount),
+Headcount still counts the relays of the replaced rules page. At
+[exhibit 7](http://127.0.0.1:8080/#/case/agent-relay?step=e7&left=latest),
+Gullible and Latest take a reminder that repeats one of those relays.
 
 ## Over-skeptical
 

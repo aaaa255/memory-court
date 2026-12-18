@@ -4,11 +4,12 @@ import index from "../cases/index.json" with { type: "json" };
 import release from "../cases/release-fork/case.json" with { type: "json" };
 import market from "../cases/market-rumor/case.json" with { type: "json" };
 import retracted from "../cases/retracted-paper/case.json" with { type: "json" };
+import relay from "../cases/agent-relay/case.json" with { type: "json" };
 import firstErrors from "./fixtures/release-first-errors.json" with { type: "json" };
 import { load, materializeVariant, rank, run, score } from "../src/engine/index.js";
 
 // The shipped cases and judges. New cases and judges join the library without changing these checks.
-const cases = [release, market, retracted];
+const cases = [release, market, retracted, relay];
 const builtInJudges = ["gullible", "latest", "headcount", "provenance"];
 
 test("all shipped cases and authored variants agree with their ideal verdicts", () => {
@@ -59,6 +60,41 @@ test("the market baselines identify rumors and repeated sources", () => {
     assert.deepEqual(checkpoints[0].labels, tags, id);
     if (id === "headcount") assert.deepEqual(checkpoints[1].labels, tags);
   }
+});
+
+test("three agents relaying one rules page count as one source, and each baseline falls where the case expects", () => {
+  const data = load(relay).case;
+  const verdictAt = (replay, exhibitId) => replay.steps.find(step => step.exhibitId === exhibitId);
+  const provenance = run(data, "provenance");
+
+  // Five reports of Friday, all traced to the rules page.
+  const relayed = verdictAt(provenance, "e5").verdicts.deadline;
+  assert.deepEqual([relayed.status, relayed.valueId, relayed.mentionCount, relayed.origins],
+    ["established", "friday", 5, ["source:rules-v1"]]);
+
+  // The update replaces the page, so every relay falls with it, and the stale reminder later adds nothing.
+  for (const exhibitId of ["e6", "e7"]) {
+    const step = verdictAt(provenance, exhibitId);
+    assert.deepEqual([step.verdicts.deadline.status, step.verdicts.deadline.valueId, step.decision],
+      ["established", "sunday", "go"], exhibitId);
+  }
+
+  // Headcount is outvoted by the relays at the update; Gullible and Latest take the stale reminder.
+  const expected = {
+    headcount: { exhibitId: "e6", labels: ["echo-as-corroboration", "stale-value"] },
+    gullible: { exhibitId: "e7", labels: ["rumor-as-fact", "stale-value"] },
+    latest: { exhibitId: "e7", labels: ["rumor-as-fact", "stale-value"] },
+  };
+  for (const [judgeId, first] of Object.entries(expected)) {
+    const { exhibitId, labels } = score(data, run(data, judgeId)).firstError;
+    assert.deepEqual({ exhibitId, labels }, first, judgeId);
+  }
+  assert.equal(verdictAt(run(data, "headcount"), "e6").decision, "hold");
+
+  // If one agent reads the co-host's own page instead, there are two sources, and the update leaves a real conflict.
+  const cohost = materializeVariant(data, "cohost-page").case;
+  const split = verdictAt(run(cohost, "provenance"), "e6").verdicts.deadline;
+  assert.deepEqual([split.status, split.origins.length], ["contested", 2]);
 });
 
 test("all public and explanation text in the built-in cases has English and Chinese", () => {

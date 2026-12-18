@@ -15,6 +15,7 @@
 - The clerk's panel says less: one line on whose key it uses and where messages go, a short greeting and status, and none of the runtime's repeated how-to text.
 - The clerk can ask two other agentic websites, Deadline Desk and Spare Hours, when a contest closes, each only after the visitor agrees on a consent card, and then count the independent sources behind their answers. Spare Hours gets its dates from Deadline Desk, so two agreeing sites count as one source. The panel's note links to both sites, and the page's security policy allows only them besides the AI providers.
 - The clerk's first sentence, which is about all another agent site learns when it calls this network, now leads with what Memory Court does for other agents: count the independent sources behind reports.
+- A fourth case, "Three agents, one source", plays without a key. Three agent websites pass along one deadline, then the organizer moves it. Provenance counts one source behind five reports and follows the move. Headcount is outvoted by the relays, and Gullible and Latest repeat a stale reminder. In its other timeline, one agent reads the co-host's page, and the move leaves two records in conflict.
 
 ## 0.1.0
 

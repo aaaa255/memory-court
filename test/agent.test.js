@@ -252,7 +252,9 @@ test("other agent sites get two reads, open to every site, that answer as the pa
     const shared = [];
     await registerActions({ register: definition => shared.push(definition) });
     assert.deepEqual(shared.map(item => item.name), ["read_case", "weigh_evidence"]);
-    const specs = toolSpecs(cases.map(item => item.id));
+    // The bridge loads the shipped library, so its case list is the index's.
+    const index = JSON.parse(await readFile(new URL("../cases/index.json", import.meta.url), "utf8"));
+    const specs = toolSpecs(index.map(entry => entry.id));
     for (const definition of shared) {
       assert.deepEqual([definition.effect, definition.availability, definition.callerOrigins], ["read", "bridge", ["*"]]);
       assert.deepEqual(definition.inputSchema, specs[definition.name].inputSchema);

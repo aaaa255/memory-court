@@ -10,5 +10,9 @@
   {
     "id": "retracted-paper",
     "builtIn": true
+  },
+  {
+    "id": "agent-relay",
+    "builtIn": true
   }
 ]

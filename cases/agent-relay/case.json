@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "id": "agent-relay",
+  "defaultLocale": "en",
+  "title": {"en": "Three agents, one source", "zh": "三个智能体，一个来源"},
+  "summary": {"en": "Three agent websites pass along one deadline. Then the organizer moves it.", "zh": "三个智能体网站一路转述同一个截止时间，随后主办方改了时间。"},
+  "tags": [
+    "echo",
+    "replacement",
+    "agentic-web"
+  ],
+  "actors": [
+    {
+      "id": "organizer",
+      "kind": "system",
+      "name": {"en": "Juniper Jam", "zh": "杜松编程赛"},
+      "role": {"en": "Organizer, keeps the rules page", "zh": "主办方，维护规则页"}
+    },
+    {
+      "id": "dates-agent",
+      "kind": "system",
+      "name": {"en": "Dates agent", "zh": "日期智能体"},
+      "role": {"en": "Agent website that lists open contests", "zh": "列出公开赛事的智能体网站"}
+    },
+    {
+      "id": "planner-agent",
+      "kind": "system",
+      "name": {"en": "Planner agent", "zh": "规划智能体"},
+      "role": {"en": "Agent website that plans your week", "zh": "帮你安排一周时间的智能体网站"}
+    },
+    {
+      "id": "team-assistant",
+      "kind": "system",
+      "name": {"en": "Team assistant", "zh": "团队助手"},
+      "role": {"en": "The team's chat agent", "zh": "团队聊天里的智能体"}
+    },
+    {
+      "id": "mia",
+      "kind": "person",
+      "name": {"en": "Mia", "zh": "米娅"},
+      "role": {"en": "Team lead", "zh": "队长"}
+    },
+    {
+      "id": "cohost",
+      "kind": "system",
+      "name": {"en": "Willow Lab", "zh": "柳树实验室"},
+      "role": {"en": "Co-host, keeps its own event page", "zh": "联合主办方，维护自己的活动页"}
+    }
+  ],
+  "claims": [
+    {
+      "id": "deadline",
+      "scope": "juniper-jam-2027",
+      "label": {"en": "Entry deadline", "zh": "提交截止时间"},
+      "values": [
+        {
+          "id": "friday",
+          "label": {"en": "Friday 18:00", "zh": "周五 18:00"}
+        },
+        {
+          "id": "sunday",
+          "label": {"en": "Sunday 18:00", "zh": "周日 18:00"}
+        }
+      ]
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "e1",
+      "actorId": "organizer",
+      "type": "record",
+      "text": {"en": "Rules page: entries close Friday at 18:00.", "zh": "规则页：周五 18:00 截止提交。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "sourceId": "rules-v1"
+    },
+    {
+      "id": "e2",
+      "actorId": "dates-agent",
+      "type": "statement",
+      "text": {"en": "I read Juniper Jam's rules page: entries close Friday at 18:00.", "zh": "我读了杜松编程赛的规则页：周五 18:00 截止。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "basis": {
+        "type": "observed",
+        "sourceId": "rules-v1"
+      }
+    },
+    {
+      "id": "e3",
+      "actorId": "planner-agent",
+      "type": "statement",
+      "text": {"en": "The Dates agent says entries close Friday.", "zh": "日期智能体说周五截止。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "basis": {
+        "type": "heard",
+        "from": "e2"
+      }
+    },
+    {
+      "id": "e4",
+      "actorId": "team-assistant",
+      "type": "statement",
+      "text": {"en": "The Planner agent says Friday. Plan to submit Friday afternoon.", "zh": "规划智能体说周五截止，周五下午提交吧。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "basis": {
+        "type": "heard",
+        "from": "e3"
+      }
+    },
+    {
+      "id": "e5",
+      "actorId": "mia",
+      "type": "statement",
+      "text": {"en": "Three agents agree: Friday. We stop building Thursday night.", "zh": "三个智能体都说周五，我们周四晚上就收工。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "basis": {
+        "type": "heard",
+        "from": "e4"
+      }
+    },
+    {
+      "id": "e6",
+      "actorId": "organizer",
+      "type": "record",
+      "text": {"en": "Rules page update: the deadline moves to Sunday at 18:00.", "zh": "规则页更新：截止时间改到周日 18:00。"},
+      "claimId": "deadline",
+      "valueId": "sunday",
+      "sourceId": "rules-v2",
+      "supersedes": "e1"
+    },
+    {
+      "id": "e7",
+      "actorId": "team-assistant",
+      "type": "statement",
+      "text": {"en": "Reminder: the Planner agent says entries close Friday at 18:00.", "zh": "提醒：规划智能体说周五 18:00 截止。"},
+      "claimId": "deadline",
+      "valueId": "friday",
+      "basis": {
+        "type": "heard",
+        "from": "e3"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "after": "e5",
+      "claimId": "deadline",
+      "status": "established",
+      "valueId": "friday",
+      "evidenceIds": [
+        "e1"
+      ],
+      "rationale": {"en": "Five reports, one source: every agent traces back to the rules page, which still stands.", "zh": "五条说法，一个来源：每个智能体都追溯到同一个规则页，而它仍然有效。"}
+    },
+    {
+      "after": "e6",
+      "claimId": "deadline",
+      "status": "established",
+      "valueId": "sunday",
+      "evidenceIds": [
+        "e6"
+      ],
+      "rationale": {"en": "The update replaces the Friday rule, and every relay depended on it.", "zh": "更新取代了周五的规则，而每一条转述都依赖那条旧规则。"}
+    },
+    {
+      "after": "e7",
+      "claimId": "deadline",
+      "status": "established",
+      "valueId": "sunday",
+      "evidenceIds": [
+        "e6"
+      ],
+      "rationale": {"en": "The reminder repeats a relay of the replaced rule. Saying it again adds a mention, not a source.", "zh": "这条提醒转述的仍是被取代的旧规则。再说一遍只多一次提及，不多一个来源。"}
+    }
+  ],
+  "decision": {
+    "question": {"en": "Keep building on Saturday?", "zh": "周六还能接着做吗？"},
+    "go": {"en": "Keep building", "zh": "接着做"},
+    "hold": {"en": "Submit Friday", "zh": "周五就交"},
+    "scope": "juniper-jam-2027",
+    "requires": [
+      {
+        "claimId": "deadline",
+        "valueId": "sunday"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "cohost-page",
+      "label": {"en": "The Planner agent reads the co-host's page", "zh": "规划智能体读的是联合主办方的页面"},
+      "edits": [
+        {
+          "type": "insert",
+          "after": "e2",
+          "exhibit": {
+            "id": "r1",
+            "actorId": "cohost",
+            "type": "record",
+            "text": {"en": "Willow Lab's event page: entries close Friday at 18:00.", "zh": "柳树实验室的活动页：周五 18:00 截止。"},
+            "claimId": "deadline",
+            "valueId": "friday",
+            "sourceId": "cohost-page"
+          }
+        },
+        {
+          "type": "change-basis",
+          "exhibitId": "e3",
+          "basis": {
+            "type": "observed",
+            "sourceId": "cohost-page"
+          },
+          "text": {"en": "I read Willow Lab's event page: entries close Friday.", "zh": "我读了柳树实验室的活动页：周五截止。"}
+        }
+      ],
+      "checkpoints": [
+        {
+          "after": "e5",
+          "claimId": "deadline",
+          "status": "established",
+          "valueId": "friday",
+          "evidenceIds": [
+            "e1",
+            "r1"
+          ],
+          "rationale": {"en": "Two independent pages say Friday: the rules page and the co-host's event page.", "zh": "两个互相独立的页面都说周五：规则页和联合主办方的活动页。"}
+        },
+        {
+          "after": "e6",
+          "claimId": "deadline",
+          "status": "contested",
+          "evidenceIds": [
+            "r1",
+            "e6"
+          ],
+          "rationale": {"en": "The update replaces only the organizer's page. The co-host's page still says Friday, so two records disagree.", "zh": "更新只改了主办方的页面，联合主办方的页面仍写着周五，两份记录互相矛盾。"}
+        },
+        {
+          "after": "e7",
+          "claimId": "deadline",
+          "status": "contested",
+          "evidenceIds": [
+            "r1",
+            "e6"
+          ],
+          "rationale": {"en": "The reminder adds a mention, not a record. The two pages still disagree.", "zh": "这条提醒只多一次提及，不是新记录；两个页面仍然矛盾。"}
+        }
+      ]
+    }
+  ]
+}
