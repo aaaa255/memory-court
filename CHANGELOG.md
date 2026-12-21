@@ -12,6 +12,7 @@
 - Beside the clerk's panel on a laptop, the bench shows each judge's whole name. When the name and the verdict no longer fit side by side, the verdict moves down beside the dots.
 - When the court is narrower than 45rem, as beside the clerk's panel or on a tablet, each row label goes above its row. A long word such as "Documentation" no longer breaks in two.
 - On phones and tablets, the floating play controls no longer cover the footer's links.
+- When the header is narrower than 56rem, as beside the clerk's panel or on a tablet, its links go to a second row, so the site's name and the language switch each stay on one line.
 - The clerk's panel says less: one line on whose key it uses and where messages go, a short greeting and status, and none of the runtime's repeated how-to text.
 - The clerk can ask two other agentic websites, Deadline Desk and Spare Hours, when a contest closes, each only after the visitor agrees on a consent card, and then count the independent sources behind their answers. Spare Hours gets its dates from Deadline Desk, so two agreeing sites count as one source. The panel's note links to both sites, and the page's security policy allows only them besides the AI providers.
 - The clerk's first sentence, which is about all another agent site learns when it calls this network, now leads with what Memory Court does for other agents: count the independent sources behind reports.
