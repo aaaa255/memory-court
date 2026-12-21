@@ -13,6 +13,7 @@ import { docketView } from "./views/docket.js";
 import { homeView } from "./views/home.js";
 import { judgesView } from "./views/judges.js";
 import { notFoundView } from "./views/not-found.js";
+import { webView } from "./views/web.js";
 
 const main = document.querySelector("#main-content");
 const header = document.querySelector("#site-header");
@@ -28,6 +29,9 @@ let failure;
 let activeView;
 let locale = "en";
 let clerkLoad;
+let webMap;
+let webFailure;
+let webLoad;
 let markReady;
 const ready = new Promise(resolve => {
   markReady = resolve;
@@ -117,6 +121,19 @@ function writeClerkNote(note, copy) {
   }));
 }
 
+// The agent web map loads the first time its page opens, and the page draws again once it has.
+function loadWebMap() {
+  webLoad ??= fetch(new URL("../../data/agent-web.json", import.meta.url))
+    .then(response => {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    })
+    .then(data => { webMap = data; }, error => { webFailure = error; })
+    .then(() => {
+      if (parseRoute(location.hash).page === "web") render(undefined, false);
+    });
+}
+
 function fileHelp(copy) {
   return copy("localHelp", { command: "node scripts/serve.mjs", url: "http://127.0.0.1:8080/" });
 }
@@ -142,6 +159,7 @@ function renderShell(copy, route) {
     h("nav", { "aria-label": copy("navigation") },
       h("a", { href: "#/docket", "aria-current": route.page === "docket" ? "page" : null }, copy("docketNav")),
       h("a", { href: "#/judges", "aria-current": route.page === "judges" ? "page" : null }, copy("judgesNav")),
+      h("a", { href: "#/web", "aria-current": route.page === "web" ? "page" : null }, copy("webNav")),
       h("a", { href: links.contribute }, copy("contributeNav"))),
     h("div", { class: "masthead__tools" },
       button([drawing("clerk"), h("span", {}, copy("clerkOpen"))], () => setClerkOpen(assistant.hidden, { focus: true }), {
@@ -173,6 +191,15 @@ function render(snapshot, shell = true) {
 
   if (route.page === "home" && !local) {
     activeView = homeView(copy, library?.cases, locale);
+  } else if (route.page === "web" && !local) {
+    title = copy("webTitle");
+    if (webMap) {
+      activeView = webView(webMap, route, copy, locale);
+    } else {
+      loadWebMap();
+      activeView = { element: h("div", { class: "page-width page-intro" }, h("h1", {}, copy("webTitle")),
+        h("p", { role: webFailure ? "alert" : "status" }, copy(webFailure ? "webError" : "webLoading"))) };
+    }
   } else if (local || failure || !library) {
     activeView = { element: h("div", { class: "page-width page-intro" },
       h("h1", {}, copy("siteName")),

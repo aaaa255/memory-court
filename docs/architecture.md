@@ -18,6 +18,8 @@
 | [Clerk reads and checks](../src/agent/court.js) | What each clerk tool reads, and the checks a change passes before the page moves. |
 | [Source weighing](../src/agent/weigh.js) | Turns reports a visitor describes into a one-question case for the judges. |
 | [Bridge actions](../bridge/bridge-actions.js) | The two reads other agent sites may call. |
+| [Agent web map](../src/agent/web-map.js) | Turns the challenge directory's network files into who can ask whom, and finds the link between two sites. |
+| [Map refresh](../scripts/map-agent-web.mjs) | Fetches each listed network file and writes `data/agent-web.json`, which the Agent web page reads. |
 | [Assistant runtime](../runtime/README.md) | The agentify-website browser runtime, copied unchanged. Apache-2.0. |
 
 ## Data flow

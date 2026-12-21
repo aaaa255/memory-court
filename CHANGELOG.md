@@ -16,6 +16,7 @@
 - The clerk can ask two other agentic websites, Deadline Desk and Spare Hours, when a contest closes, each only after the visitor agrees on a consent card, and then count the independent sources behind their answers. Spare Hours gets its dates from Deadline Desk, so two agreeing sites count as one source. The panel's note links to both sites, and the page's security policy allows only them besides the AI providers.
 - The clerk's first sentence, which is about all another agent site learns when it calls this network, now leads with what Memory Court does for other agents: count the independent sources behind reports.
 - A fourth case, "Three agents, one source", plays without a key. Three agent websites pass along one deadline, then the organizer moves it. Provenance counts one source behind five reports and follows the move. Headcount is outvoted by the relays, and Gullible and Latest repeat a stale reminder. In its other timeline, one agent reads the co-host's page, and the move leaves two records in conflict.
+- The Agent web page asks "Same source?" of any two sites in the challenge's directory of agentic websites. It draws whether one can ask the other, or both can ask a third, from the network files the sites publish, and stamps the pair Linked or No link found. The sites the most others can ask are cards below. `node scripts/map-agent-web.mjs` reads the directory and every listed network file into `data/agent-web.json`; the first map, from December 21, 2026, covers 222 sites and 204 links.
 
 ## 0.1.0
 

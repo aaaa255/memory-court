@@ -3,6 +3,10 @@ export function parseRoute(hash) {
   if (!path || path === "/") return { page: "home" };
   if (path === "/docket") return { page: "docket" };
   if (path === "/judges") return { page: "judges" };
+  if (path === "/web") {
+    const params = new URLSearchParams(query);
+    return { page: "web", a: params.get("a"), b: params.get("b") };
+  }
 
   const match = /^\/case\/([^/]+)$/.exec(path);
   if (match) {
@@ -21,6 +25,11 @@ export function parseRoute(hash) {
     }
   }
   return { page: "not-found" };
+}
+
+/** The agent web page with sites `a` and `b` picked. */
+export function webHref(a, b) {
+  return "#/web?" + new URLSearchParams({ a, b });
 }
 
 export function caseHref(id, options = {}) {

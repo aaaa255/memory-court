@@ -32,7 +32,7 @@ test("rank prints each judge, denominator and error column", () => {
 });
 
 test("each command explains its options with --help and points to it after a typo", () => {
-  for (const [script, option] of [["validate", "--cases-dir"], ["rank", "--cases-dir"], ["serve", "--port"]]) {
+  for (const [script, option] of [["validate", "--cases-dir"], ["rank", "--cases-dir"], ["serve", "--port"], ["map-agent-web", "--directory"]]) {
     const help = invoke(script, "--help");
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, new RegExp(`^Usage: node scripts/${script}\\.mjs \\[${option} <`));

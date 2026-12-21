@@ -29,6 +29,7 @@ node scripts/serve.mjs
 - **做假设实验**，撤回、删除或改变证物的依据，找出分岔点。
 - **查看上诉和排行榜**，在检查点对照作者写的理想判决，并比较不同策略。
 - **问书记员**，让它带你看这些，或者帮你掂量你自己听到的说法。
+- **查两个智能体网站**：在[智能体网络](https://aaaa255.github.io/memory-court/#/web)页，看一个能否询问另一个，或两者是否都能询问同一个网站，依据是挑战[智能体网站目录](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)里各网站的网络文件。这样关联的网站说法一致，可能只是同一个来源。
 
 ## 问书记员
 
@@ -105,12 +106,13 @@ node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-sit
 | 校验案例 | `node scripts/validate.mjs [--cases-dir <目录>]` | `npm run validate` |
 | 打印排行榜 | `node scripts/rank.mjs [--cases-dir <目录>]` | `npm run rank` |
 | 本地预览 | `node scripts/serve.mjs [--port <端口>]` | `npm run serve` |
+| 刷新智能体网络关系图 | `node scripts/map-agent-web.mjs [--directory <文件或网址>] [--out <文件>]` | `npm run map` |
 
 `--cases-dir` 指向另一个带 `index.json` 的文件夹，默认是 `cases/`。端口默认 8080。每个脚本加 `--help` 都会列出它的选项。
 
 ## 项目结构
 
-`cases/` 存案例，`src/engine/` 算判决，`src/ui/` 渲染界面，`scripts/` 提供命令，`docs/` 和 `test/` 放文档与测试。书记员由根目录的 `site.js`、`site-actions.js`、`memory_court.hocon` 和 `agent-manifest.json`，以及 `src/agent/`、`bridge/` 和 `runtime/` 组成。详见[架构说明](docs/architecture.md)。
+`cases/` 存案例，`src/engine/` 算判决，`src/ui/` 渲染界面，`scripts/` 提供命令，`data/` 存智能体网络关系图，`docs/` 和 `test/` 放文档与测试。书记员由根目录的 `site.js`、`site-actions.js`、`memory_court.hocon` 和 `agent-manifest.json`，以及 `src/agent/`、`bridge/` 和 `runtime/` 组成。详见[架构说明](docs/architecture.md)。
 
 ## 路线图
 

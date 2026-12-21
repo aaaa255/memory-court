@@ -32,6 +32,7 @@ Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 - **Try a what-if** by withdrawing, removing, or changing the basis of an exhibit and finding where the timeline branches.
 - **Read an appeal and compare judges.** At checkpoints, compare the verdict with the case author's answer. The leaderboard aggregates all base cases and variants.
 - **Ask the clerk** to walk you through any of this, or to weigh reports of your own.
+- **Check two agent sites** on the [Agent web](https://aaaa255.github.io/memory-court/#/web) page: whether one can ask the other, or both can ask a third, according to the network files in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md). Sites that are linked this way may agree because they share one source.
 
 ## Ask the clerk
 
@@ -140,6 +141,7 @@ Read [CONTRIBUTING](CONTRIBUTING.md) before your first pull request.
 | Validate the case library | `node scripts/validate.mjs [--cases-dir <dir>]` | `npm run validate` |
 | Print the leaderboard | `node scripts/rank.mjs [--cases-dir <dir>]` | `npm run rank` |
 | Serve the site locally | `node scripts/serve.mjs [--port <number>]` | `npm run serve` |
+| Refresh the agent web map | `node scripts/map-agent-web.mjs [--directory <file or url>] [--out <file>]` | `npm run map` |
 
 `--cases-dir` points to another folder with an `index.json`; the default is
 `cases/`. The default port is 8080. Each script explains its options with
@@ -157,6 +159,7 @@ memory-court/
 ├── bridge/               the reads other agent sites may call
 ├── runtime/              the assistant runtime, Apache-2.0
 ├── cases/
+├── data/               the agent web map
 ├── docs/
 ├── scripts/
 ├── src/

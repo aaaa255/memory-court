@@ -434,7 +434,48 @@ body:has(.cover) #site-footer { display: none; }
 body > dialog h2 { margin: 0 0 12px; font: 700 1.25em var(--display); }
 body > dialog button { margin-right: 8px; }
 
+/* Same source? Two directory sites, the links between them, and the most-asked sites as cards. */
+.web-page .page-head { align-items: center; }
+.web-help { position: relative; margin-inline-start: auto; }
+.web-help .legend__panel { width: min(26rem, calc(100vw - 2rem)); font: 500 .95rem/1.5 var(--sans); }
+.web-help .legend__panel p { margin: 0; }
+.web-help .legend__panel p + p { margin-block-start: .7rem; }
+.web-picks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem 1rem; margin-block-end: 1.2rem; }
+.web-pick { flex: 0 1 19rem; min-width: 0; }
+.web-pick select { width: 100%; padding: .6rem 1rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: 700 1rem/1.2 var(--display); cursor: pointer; }
+.web-pick select:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.web-picks__and { color: var(--brick); font: 800 1.4rem/1 var(--display); }
+.web-link { display: grid; justify-items: center; gap: 1.3rem; margin: 0; padding: clamp(1.4rem, 4vw, 2.4rem) clamp(1rem, 3vw, 2rem); border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 22px; background: var(--surface); }
+.web-chain { display: flex; align-items: flex-start; justify-content: safe center; max-width: 100%; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
+.web-node { flex: 0 0 7.6rem; display: grid; justify-items: center; gap: .55rem; text-align: center; }
+.web-mark { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--surface); color: var(--ink); font: 800 1.35rem/1 var(--display); }
+.web-node--picked .web-mark { background: var(--ink); color: var(--surface); }
+.web-node--source .web-mark, .web-mark--source { border-color: var(--brick); background: var(--brick); color: var(--surface); }
+.web-node__name { color: var(--ink); font: 700 .98rem/1.3 var(--display); overflow-wrap: anywhere; }
+a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underline-offset: .2em; }
+.web-hop { flex: 0 0 4.6rem; margin-block-start: .1rem; color: var(--brick); }
+.web-hop svg { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.web-hop--left svg { transform: scaleX(-1); }
+.web-gap { flex: 0 0 4.6rem; }
+.web-verdict { display: grid; justify-items: center; gap: .8rem; text-align: center; }
+.web-stamp { display: inline-grid; justify-items: center; gap: .1rem; }
+.web-stamp__date { font-size: .55em; letter-spacing: .12em; }
+.web-sentence { max-width: 36rem; margin: 0; font: 600 1.08rem/1.45 var(--display); }
+.web-hubs { margin-block-start: clamp(1.8rem, 5vh, 3rem); }
+.web-hubs h2 { margin: 0 0 1rem; font: 800 1.35rem/1.2 var(--display); }
+.web-hub-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 1.6vw, 1.2rem); margin: 0; padding: 0; list-style: none; }
+.web-hub-list > li { display: grid; }
+.web-hub { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; row-gap: .5rem; align-items: center; padding: .9rem 1rem; border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
+.web-hub:hover { transform: translateY(-3px); border-color: rgb(var(--ink-rgb) / .4); }
+.web-hub:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.web-hub > .web-mark { grid-row: 1 / span 2; }
+.web-hub__name { font: 700 1rem/1.25 var(--display); overflow-wrap: anywhere; }
+.web-hub__askers { display: flex; align-items: center; }
+.web-mark--small { width: 1.6rem; height: 1.6rem; margin-inline-end: -.35rem; border-width: 1.5px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: .72rem; box-shadow: 0 0 0 2px var(--surface); }
+.web-hub__more { margin-inline-start: .65rem; font: 700 .85rem/1 var(--display); }
+
 @media (width < 900px) {
+  .web-hub-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cover { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .cover-card { justify-self: stretch; width: 100%; }
   /* The play controls float over the bottom of the screen here. The room for them goes after the footer, the last
@@ -447,6 +488,15 @@ body > dialog button { margin-right: 8px; }
 }
 
 @media (width < 620px) {
+  .web-picks { flex-direction: column; align-items: stretch; gap: .45rem; }
+  .web-pick { flex: none; }
+  .web-picks__and { align-self: center; }
+  .web-chain { flex-direction: column; align-items: center; overflow-x: visible; }
+  .web-node { flex-basis: auto; width: min(100%, 14rem); }
+  .web-hop, .web-gap { display: grid; place-items: center; flex-basis: 3.4rem; width: 3.4rem; margin-block: .2rem; }
+  .web-hop svg { transform: rotate(90deg); }
+  .web-hop--left svg { transform: rotate(90deg) scaleX(-1); }
+  .web-hub-list { grid-template-columns: 1fr; }
   .page-width { width: calc(100% - 1.55rem); }
   .masthead { grid-template-columns: 1fr auto; gap: .25rem .55rem; padding-block: .5rem; }
   .masthead nav { grid-row: 2; grid-column: span 2; justify-self: start; }

@@ -12,6 +12,7 @@
     "test": "node --test",
     "validate": "node scripts/validate.mjs",
     "rank": "node scripts/rank.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "map": "node scripts/map-agent-web.mjs"
   }
 }
