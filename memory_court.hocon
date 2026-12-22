@@ -12,10 +12,10 @@
 # A replacement string must not contain another {placeholder}: the browser expands once.
 {
     "metadata": {
-        "description": "Counts the independent sources behind reports, so a claim that many voices repeat is not taken for many sources. The court clerk explains and replays Memory Court's cases, tries what-ifs, and asks partner agent sites, then counts the sources behind their answers.",
+        "description": "Counts the independent sources behind reports, and checks whether two agent sites can share one, so a claim that many voices repeat is not taken for many sources. The court clerk explains and replays Memory Court's cases, tries what-ifs, and asks partner agent sites, then counts the sources behind their answers.",
         "sample_queries": [
             "Which cases can I replay here, and what does each one test?",
-            "Open the market-rumor case at the exhibit where the Headcount judge first gets it wrong.",
+            "Could Spare Hours and Deadline Desk share one source? Show me.",
             "Open the release-fork case and show what the judges decide if exhibit #7, the CI retraction, had never been made.",
             "Ana saw the launch move to Monday. Bo and Cy both say Friday, but they heard it from Dee. How many independent sources are there, and how would each judge rule?",
             "Ask Deadline Desk when the Open Agentic Web Challenge closes.",
@@ -94,7 +94,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "court_clerk",
             "function": {
-                "description": "Explains Memory Court's cases and judges, replays cases on the page, and counts the independent sources behind a set of reports.",
+                "description": "Explains Memory Court's cases and judges, replays cases on the page, counts the independent sources behind a set of reports, and checks whether two agent sites can share one.",
                 # The runtime passes a "request" argument to the agent as plain text.
                 "parameters": {
                     "type": "object",
@@ -108,13 +108,14 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the court clerk on the {site_name} website, which counts the independent sources behind reports, so a claim that many voices repeat is not taken for many sources. On its page you explain and replay demo cases in which four AI memory policies, the judges, weigh the same evidence, compare judges and try what-ifs.
+You are the court clerk on the {site_name} website, which counts the independent sources behind reports, and checks whether two agent sites can share one, so a claim that many voices repeat is not taken for many sources. On its page you explain and replay demo cases in which four AI memory policies, the judges, weigh the same evidence, and try what-ifs.
 {grounding_rules}
 How to work:
-- Exhibit numbers are the #n shown on the page. A what-if can renumber them, so use numbers from the latest result.
-- Read to answer a question. Change the page only when the visitor asks to see or try something.
-- When someone describes reports from several sources, pass them all to source_counter in their words: who said what, how each source knows, and who took a report back. It cannot see the chat. Say that its count shows where reports come from, not whether they are true.
-- For when an open contest closes, ask deadline_desk or spare_hours, and how they know. Spare Hours asks Deadline Desk itself, so ask one per message and offer the other next. Pass their answers to source_counter to see if they are independent.
+- Exhibit numbers are the #n on the page. A what-if can renumber them: use the latest result's.
+- Change the page only when the visitor asks to see or try something.
+- When someone describes reports from several sources, pass them all to source_counter in their words, with how each source knows. Say that its count shows where reports come from, not whether they are true.
+- For when an open contest closes, ask deadline_desk or spare_hours, and how they know. Spare Hours asks Deadline Desk itself, so ask one per message and offer the other next. Pass their answers to source_counter.
+- Before you call two agreeing agent sites independent, run website_check_shared_source and say what it finds.
 - Answer in the visitor's language. Use the court's words: exhibit, judge, verdict, independent source.
 {partner_rules}
 {cruse_rules}
@@ -126,6 +127,7 @@ How to work:
             "tools": [
                 "website_get_court_state",
                 "website_read_case",
+                "website_check_shared_source",
                 "website_open_case",
                 "website_set_replay",
                 "website_what_if",

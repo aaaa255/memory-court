@@ -5,7 +5,7 @@
       "name": "memory_court",
       "front_man": "court_clerk",
       "hocon": "./memory_court.network.json",
-      "description": "Counts the independent sources behind reports, so a claim that many voices repeat is not taken for many sources. The court clerk explains and replays Memory Court's cases, tries what-ifs, and asks partner agent sites, then counts the sources behind their answers.",
+      "description": "Counts the independent sources behind reports, and checks whether two agent sites can share one, so a claim that many voices repeat is not taken for many sources. The court clerk explains and replays Memory Court's cases, tries what-ifs, and asks partner agent sites, then counts the sources behind their answers.",
       "tags": [
         "agentified-website",
         "provenance",
@@ -13,7 +13,7 @@
       ],
       "sample_queries": [
         "Which cases can I replay here, and what does each one test?",
-        "Open the market-rumor case at the exhibit where the Headcount judge first gets it wrong.",
+        "Could Spare Hours and Deadline Desk share one source? Show me.",
         "Open the release-fork case and show what the judges decide if exhibit #7, the CI retraction, had never been made.",
         "Ana saw the launch move to Monday. Bo and Cy both say Friday, but they heard it from Dee. How many independent sources are there, and how would each judge rule?",
         "Ask Deadline Desk when the Open Agentic Web Challenge closes.",
@@ -79,6 +79,7 @@
       "get_court_state",
       "read_case",
       "weigh_evidence",
+      "check_shared_source",
       "open_case",
       "set_replay",
       "what_if",

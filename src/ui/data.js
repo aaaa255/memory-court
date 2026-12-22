@@ -1,6 +1,8 @@
+import { webIndex } from "../agent/web-map.js";
 import { load } from "../engine/index.js";
 
 const indexUrl = new URL("../../cases/index.json", import.meta.url);
+const agentWebUrl = new URL("../../data/agent-web.json", import.meta.url);
 
 /* Problems are kept as interface text keys with their values, so the page can show them in whatever language is
    chosen when it draws them. The engine's own validation messages are English text and stay as they are. */
@@ -47,6 +49,17 @@ export async function loadLibrary(fetcher = globalThis.fetch) {
     errors: items.filter(item => item.errors.length > 0),
     warnings: items.filter(item => item.warnings.length > 0),
   };
+}
+
+let agentWeb;
+
+/** The map of agent sites, read once and ready for questions. A read that failed is tried again on the next call. */
+export function loadAgentWeb(fetcher = globalThis.fetch) {
+  agentWeb ??= fetchJSON(fetcher, agentWebUrl, "data/agent-web.json").then(webIndex).catch(error => {
+    agentWeb = undefined;
+    throw error;
+  });
+  return agentWeb;
 }
 
 /** A problem in the language the page is drawn in. */

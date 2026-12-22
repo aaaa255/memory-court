@@ -139,7 +139,7 @@ body:has(.cover) #site-footer { display: none; }
 .decision--go { color: var(--ink); }
 .decision--hold { color: var(--brick); }
 .decision--pending { border: 2px dashed rgb(var(--ink-rgb) / .25); color: rgb(var(--ink-rgb) / .3); letter-spacing: 0; }
-.docket-page, .judges-page { padding-block: clamp(1.8rem, 5vh, 3.4rem) clamp(2.6rem, 7vh, 4.5rem); }
+.docket-page, .judges-page, .web-page { padding-block: clamp(1.8rem, 5vh, 3.4rem) clamp(2.6rem, 7vh, 4.5rem); }
 .page-head { display: flex; align-items: flex-start; gap: .75rem; margin-block-end: clamp(1.4rem, 3.6vh, 2.4rem); }
 /* Shown on a phone only; .add-judge further down gives its look. */
 .page-head .page-head__add { display: none; }
@@ -296,8 +296,8 @@ body:has(.cover) #site-footer { display: none; }
 .stamp--unverified { border: 2px dashed currentColor; color: var(--ink); }
 .stamp--unverified::after { content: "?"; margin-inline-start: .3em; }
 .stamp--contested { color: var(--brick); }
-.stamp--withdrawn { color: rgb(var(--ink-rgb) / .5); text-decoration: line-through; }
-.stamp--unknown { border: 1px solid currentColor; color: rgb(var(--ink-rgb) / .45); }
+.stamp--withdrawn { color: rgb(var(--ink-rgb) / .66); text-decoration: line-through; }
+.stamp--unknown { border: 1px solid currentColor; color: rgb(var(--ink-rgb) / .66); }
 .mark { font: 800 1.1rem/1 var(--display); }
 .mark--wrong { color: var(--brick); }
 .appeal { font: 600 .85rem var(--display); }
@@ -384,7 +384,7 @@ body:has(.cover) #site-footer { display: none; }
 /* The clerk's panel (index.html #assistant). The assistant runtime in runtime/ draws the chat inside #agent-app and
    reads the --ns-* colours, which keep the site's one palette: ink, paper and the brick accent. White text sits on
    --ns-primary and --ns-accent, so both stay dark. */
-.assistant { position: fixed; z-index: 15; inset: 0 0 0 auto; width: min(30rem, 100vw); display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.1rem 1.4rem; overflow-y: auto; background: var(--surface); border-inline-start: 1px solid var(--line); box-shadow: -28px 0 48px -40px rgb(var(--shadow-rgb) / .55); }
+.assistant { position: fixed; z-index: 15; inset: 0 0 0 auto; width: min(30rem, 100vw); display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.1rem 1.4rem; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-inline-start: 1px solid var(--line); box-shadow: -28px 0 48px -40px rgb(var(--shadow-rgb) / .55); }
 /* The panel scrolls as a whole. Its parts keep their full height instead of shrinking into each other. */
 .assistant > *, #agent-app > * { flex-shrink: 0; }
 .assistant__bar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
@@ -535,6 +535,6 @@ a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underli
 @media (prefers-reduced-motion: reduce) {
   .stamp, .judge-card, .score-dot, .bubble__body, .legend__panel, .missing__arc--gone, .missing__slot { animation: none; }
   .cover-card, .case-card, .graph-arc.is-shown { animation: none; stroke-dashoffset: 0; }
-  .graph-ring, .graph-node, .graph-initial, .graph-arc, .graph-strike, .bubble, .bubble::before, .case-dot, .stage__node, .cell > summary, .case-card, .case-card__go, .button, .segment, .what-if > summary, .legend > summary, .add-judge, .plus-mark, .rule-mark, .untested a, .untested__plus, .portrait__go { transition: none; }
-  .case-card:hover, .cover-card:hover, .case-card--add:hover .case-card__go, .add-judge:hover .plus-mark, .portrait:hover .portrait__go, .portrait:focus-visible .portrait__go { transform: none; }
+  .graph-ring, .graph-node, .graph-initial, .graph-arc, .graph-strike, .bubble, .bubble::before, .case-dot, .stage__node, .cell > summary, .case-card, .case-card__go, .button, .segment, .what-if > summary, .legend > summary, .add-judge, .plus-mark, .rule-mark, .untested a, .untested__plus, .portrait__go, .cover__enter, .cover__enter-icon, .web-hub { transition: none; }
+  .case-card:hover, .cover-card:hover, .cover__enter:hover, .cover__enter:hover .cover__enter-icon, .web-hub:hover, .case-card--add:hover .case-card__go, .add-judge:hover .plus-mark, .portrait:hover .portrait__go, .portrait:focus-visible .portrait__go { transform: none; }
 }

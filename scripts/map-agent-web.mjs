@@ -13,7 +13,8 @@ Reads the open agentic web challenge's directory of agentic websites, fetches
 each listed site's network file, and writes which sites can ask which to <file>,
 data/agent-web.json unless you name another. The directory comes from GitHub
 unless you name a saved copy or another address. When a listed network file
-does not answer, the same file name is tried on the site's own page address.`;
+does not answer, the same file name is tried on the site's own page address.
+When most files do not answer, nothing is written.`;
 
 async function fetchText(url) {
   const response = await fetch(url, {
@@ -21,9 +22,14 @@ async function fetchText(url) {
     headers: { accept: "application/json, text/plain;q=0.9", "user-agent": "memory-court-agent-web-map" },
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
-  const text = await response.text();
-  if (text.length > MAX_BYTES) throw new Error("larger than 2 MB");
-  return text;
+  const parts = [];
+  let size = 0;
+  for await (const part of response.body) {
+    size += part.length;
+    if (size > MAX_BYTES) throw new Error("larger than 2 MB");
+    parts.push(part);
+  }
+  return Buffer.concat(parts).toString("utf8");
 }
 
 // A listed network file, or the same file name on the site's own page address when the listed one fails.
@@ -67,6 +73,9 @@ async function main() {
   }));
 
   const map = buildWebMap(entries, new Date().toISOString().slice(0, 10));
+  if (map.unread.length > map.sites.length / 2) {
+    throw new Error(`Only ${map.sites.length - map.unread.length} of ${map.sites.length} network files could be read, so nothing was written. Check the connection and run it again.`);
+  }
   const out = options.out ?? new URL("../data/agent-web.json", import.meta.url);
   // One line per site and per link, so a refresh shows as a short diff.
   const field = ([key, value]) => Array.isArray(value) && value.length > 0

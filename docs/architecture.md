@@ -17,7 +17,8 @@
 | [Page actions](../site-actions.js) | Registers the clerk's tools as calls to the page's `App.page` methods. |
 | [Clerk reads and checks](../src/agent/court.js) | What each clerk tool reads, and the checks a change passes before the page moves. |
 | [Source weighing](../src/agent/weigh.js) | Turns reports a visitor describes into a one-question case for the judges. |
-| [Bridge actions](../bridge/bridge-actions.js) | The two reads other agent sites may call. |
+| [Shared-source check](../src/agent/shared-source.js) | Finds two agent sites by name or web address, and says whether they can share a source. |
+| [Bridge actions](../bridge/bridge-actions.js) | The three reads other agent sites may call. |
 | [Agent web map](../src/agent/web-map.js) | Turns the challenge directory's network files into who can ask whom, and finds the link between two sites. |
 | [Map refresh](../scripts/map-agent-web.mjs) | Fetches each listed network file and writes `data/agent-web.json`, which the Agent web page reads. |
 | [Assistant runtime](../runtime/README.md) | The agentify-website browser runtime, copied unchanged. Apache-2.0. |
@@ -54,7 +55,7 @@ flowchart LR
     actions --> page["App.page in main.js"]
     page --> agent["src/agent"]
     agent --> engine["engine"]
-    partner["another agent site"] -->|"bridge: two reads"| agent
+    partner["another agent site"] -->|"bridge: three reads"| agent
     clerk -->|"after a consent card"| partners["Deadline Desk, Spare Hours"]
 ```
 
@@ -81,6 +82,9 @@ behind the page's own controls:
 - `weigh_evidence` turns the reports a visitor describes into a one-question
   case and runs the four judges on it, so its answer comes from the same engine
   as every replay.
+- `check_shared_source` answers from the map behind the Agent web page, so the
+  clerk, another site's agent and a visitor all get the same link. When the map
+  shows no link, it also names the nearby network files nobody could read.
 
 The clerk can also ask two other agent sites, Deadline Desk and Spare Hours,
 each only after the visitor agrees on the runtime's consent card. Their networks

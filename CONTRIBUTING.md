@@ -5,7 +5,7 @@ translation, and a second reading of a case are all useful contributions.
 
 ```mermaid
 flowchart LR
-    claim["Claim an issue"] --> change["Branch and make one change"]
+    claim["Open or claim an issue"] --> change["Branch and make one change"]
     change --> checks["Run the tests and validator"]
     checks --> pr["Open a pull request"]
     pr --> merged["Squash-merged and credited"]
@@ -23,13 +23,15 @@ flowchart LR
 | [Add a judge](docs/add-a-judge.md) | 1–2 hours | A little JavaScript | Write a module in `src/engine/judges/` and register it in that directory's `index.js`. |
 | Improve the interface or accessibility | Varies | Yes | Work in `src/ui/` and verify the relevant view in a browser. |
 
-## Claim an issue
+## Open or claim an issue
 
-Look for unassigned issues labeled `good first issue` or `no-code`. Comment
-on the issue with what you plan to do. A maintainer will assign it and aims
-to respond within two days. Work on one issue at a time. If an assigned issue
-has no activity for seven days, it will be released so someone else can try it.
-Leave a short update if you need more time.
+Look through the [open issues](https://github.com/aaaa255/memory-court/issues)
+and comment on an unassigned one with what you plan to do. If none covers your
+idea, open an issue for it, or send a small fix as a pull request straight away.
+A maintainer will assign the issue and aims to respond within two days. Work on
+one issue at a time. If an assigned issue has no activity for seven days, it
+will be released so someone else can try it. Leave a short update if you need
+more time.
 
 ## Set up the project
 

@@ -1,4 +1,5 @@
-import { connection, mostAsked, webIndex } from "../../agent/web-map.js";
+import { compareSites, linkText } from "../../agent/shared-source.js";
+import { connection, mostAsked } from "../../agent/web-map.js";
 import { shape } from "../components/evidence-graph.js";
 import { h } from "../dom.js";
 import { webHref } from "../router.js";
@@ -17,10 +18,11 @@ function mark(node, size = "") {
   return h("span", { class: ("web-mark " + size).trim(), "aria-hidden": "true" }, initial(node.name));
 }
 
-// An arc from one site to the next, its arrow at the site that is asked.
+// An arc from one site to the next, its arrow at the site that is asked, or at both when each can ask the other.
 function hop(direction) {
   const svg = shape("svg", { viewBox: "0 0 72 34", focusable: "false" });
   svg.append(shape("path", { d: "M6 30Q36 -2 66 30" }), shape("path", { d: "M56.5 27.5L66 30L64 20.5" }));
+  if (direction === "both") svg.append(shape("path", { d: "M15.5 27.5L6 30L8 20.5" }));
   return h("li", { class: "web-hop web-hop--" + direction, "aria-hidden": "true" }, svg);
 }
 
@@ -34,6 +36,7 @@ function siteName(node) {
 function chain(result, a, b) {
   if (result.kind === "same") return { row: [a], arcs: [], source: null };
   if (result.kind === "none") return { row: [a, b], arcs: [], source: null };
+  if (result.kind === "mutual") return { row: [a, b], arcs: ["both"], source: null };
   if (result.kind === "asks") {
     const source = result.path.at(-1);
     return result.path[0] === a
@@ -48,42 +51,36 @@ function chain(result, a, b) {
   };
 }
 
-function sentence(web, result, copy) {
-  const name = id => web.nodes.get(id).name;
-  if (result.kind === "same") return copy("webSame");
-  if (result.kind === "asks") {
-    const [asker, ...rest] = result.path;
-    const source = rest.at(-1);
-    const between = rest.slice(0, -1);
-    return between.length === 0
-      ? copy("webAsks", { asker: name(asker), source: name(source) })
-      : copy("webAsksThrough", { asker: name(asker), source: name(source), between: between.map(name).join(", ") });
-  }
-  if (result.kind === "shared") {
-    const direct = result.left.length === 2 && result.right.length === 2;
-    return copy(direct ? "webShared" : "webSharedThrough", { source: name(result.via) });
-  }
-  return [copy("webNone"), ...result.unread.map(id => copy("webUnread", { site: name(id) }))].join(" ");
-}
-
-export function webView(map, route, copy, locale) {
-  const web = webIndex(map);
+export function webView(web, route, copy, locale) {
   const sites = [...web.nodes.values()].filter(node => node.listed)
-    .sort((x, y) => x.name.localeCompare(y.name, locale, { sensitivity: "base" }));
+    .sort((x, y) => x.label.localeCompare(y.label, locale, { sensitivity: "base" }));
   const known = id => web.nodes.get(id)?.listed;
-  let a = known(route.a) ? route.a : known(FIRST) ? FIRST : sites[0]?.id;
-  let b = known(route.b) ? route.b : known(SECOND) ? SECOND : sites[1]?.id ?? a;
+  // A link that names no site opens with a pair that shows a link. One that names an unknown site leaves that pick open.
+  const start = (id, usual, spare) => known(id) ? id : id ? null : known(usual) ? usual : spare?.id;
+  let a = start(route.a, FIRST, sites[0]);
+  let b = start(route.b, SECOND, sites[1] ?? sites[0]);
 
   const picker = (id, label, value, onPick) => h("div", { class: "web-pick" },
     h("label", { for: id, class: "sr-only" }, label),
     h("select", { id, on: { change: event => onPick(event.currentTarget.value) } },
-      sites.map(site => h("option", { value: site.id, selected: site.id === value }, site.name))));
+      !value && h("option", { value: "", selected: true, disabled: true }, copy("webPick")),
+      sites.map(site => h("option", { value: site.id, selected: site.id === value }, site.label))));
 
-  const figure = h("figure", { class: "web-link" });
+  // The sentence stays the same element, so a screen reader reads out each new one.
+  const said = h("p", { class: "web-sentence", "aria-live": "polite" });
+  let drawn = [];
+  const verdict = h("figcaption", { class: "web-verdict" }, said);
+  const figure = h("figure", { class: "web-link" }, verdict);
   function draw() {
+    for (const node of drawn) node.remove();
+    drawn = [];
+    if (!a || !b) {
+      said.textContent = copy("webUnknown");
+      return;
+    }
     const result = connection(web, a, b);
     const { row, arcs, source } = chain(result, a, b);
-    const linked = result.kind === "asks" || result.kind === "shared";
+    const linked = arcs.length > 0;
     const items = [];
     row.forEach((id, index) => {
       const node = web.nodes.get(id);
@@ -92,18 +89,19 @@ export function webView(map, route, copy, locale) {
       if (index < arcs.length) items.push(hop(arcs[index]));
       else if (index < row.length - 1) items.push(h("li", { class: "web-gap", "aria-hidden": "true" }));
     });
-    figure.replaceChildren(
-      h("ol", { class: "web-chain" + (linked ? " is-linked" : "") }, items),
-      h("figcaption", { class: "web-verdict" },
-        h("strong", { class: "decision web-stamp " + (linked ? "decision--hold" : "decision--go") },
-          copy(linked ? "webLinked" : result.kind === "same" ? "webSameStamp" : "webNoLink"),
-          h("span", { class: "web-stamp__date" }, web.read)),
-        h("p", { class: "web-sentence", "aria-live": "polite" }, sentence(web, result, copy))));
+    const chained = h("ol", { class: "web-chain" }, items);
+    const stamp = h("strong", { class: "decision web-stamp " + (linked ? "decision--hold" : "decision--go") },
+      copy(linked ? "webLinked" : result.kind === "same" ? "webSameStamp" : "webNoLink"),
+      h("span", { class: "web-stamp__date" }, web.read));
+    figure.prepend(chained);
+    verdict.prepend(stamp);
+    drawn = [chained, stamp];
+    said.textContent = linkText(web, result, copy);
   }
   function pick(first, second) {
     a = first;
     b = second;
-    history.replaceState(null, "", webHref(a, b));
+    if (a && b) history.replaceState(null, "", webHref(a, b));
     draw();
   }
   draw();
@@ -112,7 +110,7 @@ export function webView(map, route, copy, locale) {
     const node = web.nodes.get(id);
     const callers = web.askedBy.get(id).map(caller => web.nodes.get(caller));
     return h("li", {},
-      h("a", { class: "web-hub", href: webHref(callers[0].id, id), "aria-label": copy("webHubLabel", { site: node.name, count: askers }) },
+      h("a", { class: "web-hub", href: webHref(callers[0].id, id), "aria-label": copy("webHubLabel", { site: node.label, count: askers }) },
         mark(node, "web-mark--source"),
         h("span", { class: "web-hub__name" }, node.name),
         h("span", { class: "web-hub__askers", "aria-hidden": "true" },
@@ -124,10 +122,12 @@ export function webView(map, route, copy, locale) {
     h("summary", { "aria-label": copy("webHelp") }, "?"),
     h("div", { class: "legend__panel" },
       h("p", {}, copy("webHelpText")),
-      h("p", {}, h("a", { href: map.directory, target: "_blank", rel: "noopener" },
+      h("p", {}, h("a", { href: web.directory, target: "_blank", rel: "noopener" },
         copy("webHelpSource", { count: sites.length, date: web.read })))));
 
   return {
+    // The comparison on screen, for the clerk: the same data it gets from check_shared_source.
+    comparison: () => (a && b ? compareSites(web, a, b) : null),
     element: h("div", { class: "page-width web-page" },
       h("header", { class: "page-head" },
         h("h1", {}, copy("webTitle")),

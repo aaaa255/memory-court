@@ -47,6 +47,15 @@ export function publicView(caseData) {
   return structuredClone(view);
 }
 
+// A judge may leave out a value or a decision it does not have. The rest of the engine reads both as null.
+function complete(outcome, view) {
+  const verdicts = Object.fromEntries(view.claims.map(({ id }) => {
+    const verdict = outcome.verdicts[id];
+    return [id, { ...verdict, valueId: verdict.valueId ?? null }];
+  }));
+  return { ...outcome, verdicts, decision: outcome.decision ?? null };
+}
+
 /** Run a registered judge, or a custom pure judge, with one public prefix at a time. */
 export function run(caseData, judgeId) {
   const judge = typeof judgeId === "function" ? judgeId
@@ -59,7 +68,7 @@ export function run(caseData, judgeId) {
     const prefix = { ...view, exhibits: view.exhibits.slice(0, step + 1) };
     const outcome = judge(structuredClone(prefix), step);
     checkOutcome(outcome, view, step, name);
-    return { ...outcome, exhibitId: exhibit.id };
+    return { ...complete(outcome, view), exhibitId: exhibit.id };
   });
   return { steps };
 }

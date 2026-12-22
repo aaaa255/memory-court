@@ -16,6 +16,7 @@ class SiteActions {
     get_court_state: "getState",
     read_case: "readCase",
     weigh_evidence: "weighEvidence",
+    check_shared_source: "checkSharedSource",
     open_case: "openCase",
     set_replay: "setReplay",
     what_if: "whatIf",

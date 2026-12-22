@@ -84,6 +84,28 @@ test("two sites are linked when one can ask the other or both can ask a third, a
   assert.deepEqual(mostAsked(web), [{ id: "c", askers: 2 }, { id: "b", askers: 1 }]);
 });
 
+test("the link between two sites is the same whichever is named first", () => {
+  const web = webIndex({
+    read: "2026-12-21",
+    sites: ["a", "b", "c", "d", "e"].map(id => ({ id, name: id.toUpperCase(), page: "https://" + id + ".example/" })),
+    // A reaches C through B, and C asks A itself. D and E ask each other.
+    asks: [["a", "b"], ["b", "c"], ["c", "a"], ["d", "e"], ["e", "d"]],
+  });
+  for (const pair of [["a", "c"], ["c", "a"]]) assert.deepEqual(connection(web, ...pair), { kind: "asks", path: ["c", "a"] }, "the shorter way round");
+  assert.deepEqual(connection(web, "d", "e"), { kind: "mutual", path: ["d", "e"] });
+  assert.deepEqual(connection(web, "e", "d"), { kind: "mutual", path: ["e", "d"] });
+
+  const shipped = webIndex(map);
+  const linked = [...new Set(map.asks.flat())].filter(id => shipped.nodes.get(id).listed);
+  for (const a of linked) {
+    for (const b of linked) {
+      const [there, back] = [connection(shipped, a, b), connection(shipped, b, a)];
+      if (there.kind === "asks") assert.deepEqual(there, back, a + " and " + b);
+      else assert.deepEqual([there.kind, there.via], [back.kind, back.via], a + " and " + b);
+    }
+  }
+});
+
 test("the shipped map is consistent and shows the clerk's two partners", () => {
   assert.match(map.read, /^\d{4}-\d{2}-\d{2}$/);
   const ids = [...map.sites, ...map.others].map(node => node.id);

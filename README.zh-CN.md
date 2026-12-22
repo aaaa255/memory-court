@@ -31,6 +31,8 @@ node scripts/serve.mjs
 - **问书记员**，让它带你看这些，或者帮你掂量你自己听到的说法。
 - **查两个智能体网站**：在[智能体网络](https://aaaa255.github.io/memory-court/#/web)页，看一个能否询问另一个，或两者是否都能询问同一个网站，依据是挑战[智能体网站目录](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)里各网站的网络文件。这样关联的网站说法一致，可能只是同一个来源。
 
+<img src="docs/images/web.png" alt="智能体网络页，选中了 Spare Hours 和 Deadline Desk。一条弧线从 Spare Hours 指向 Deadline Desk，印章写着 Linked。">
+
 ## 问书记员
 
 点顶栏的**书记员**，打开在你浏览器里运行的 AI 助手。你可以让它：
@@ -39,13 +41,22 @@ node scripts/serve.mjs
 - 把案例打开到任意一件证物，并排放任意两位法官；
 - 做一次假设实验，再撤销；
 - 数一数你描述的几条说法背后有几个独立来源，并说明每位法官会怎么判；
+- 查两个智能体网站是否可能共用来源，并画出它们的关系；
 - 问另外两个智能体网站某个比赛何时截止，再数它们的回答背后有几个来源（见[合作网站](#合作网站)）。
 
 它不能核实一个说法在现实中是否属实，不能上网搜索，也不能改动案例库。新案例和新法官仍然通过 pull request 加入。
 
 书记员用的是你自己的 AI 服务密钥，例如 Otari、OpenRouter、Google AI Studio、Groq、OpenAI 或 Anthropic。在面板的 **⚙ AI model settings** 里添加。你的消息和书记员读到的案例数据会发给你选的服务商。密钥只保存在这个浏览器里、只给本站用。要删除它，先在设置里删掉保存的配置，再关闭标签页。
 
-其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做两种读取：读一个案例的记录、数一组说法的来源，不能改动任何页面。想看回放，它们的访客要打开本站。
+其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做三种读取，不能改动任何页面：
+
+| 读取 | 回答什么 |
+| --- | --- |
+| `weigh_evidence` | 这组说法背后有几个独立来源？ |
+| `check_shared_source` | 这两个智能体网站能否转述彼此或同一个第三方网站的回答？ |
+| `read_case` | 这个案例里有什么，每位法官错在哪里？ |
+
+想看回放，它们的访客要打开本站。
 
 ### 合作网站
 
@@ -91,12 +102,6 @@ node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-sit
 | [添加法官](docs/add-a-judge.md) | 1–2 小时 | 少量 JavaScript |
 
 第一次提交 PR 前，先读[贡献指南](CONTRIBUTING.md)。
-
-## 给 ECWoC 2027 贡献者
-
-1. 挑一个带 `good first issue` 或 `no-code` 标签、还没人认领的任务。
-   任务列表：[good first issue](https://github.com/aaaa255/memory-court/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)、[no-code](https://github.com/aaaa255/memory-court/issues?q=is%3Aissue+is%3Aopen+label%3Ano-code)。
-2. 在任务下留言认领，然后照[贡献指南](CONTRIBUTING.md#claim-an-issue)一路做到提交 PR。
 
 ## 命令
 

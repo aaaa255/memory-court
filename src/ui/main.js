@@ -1,13 +1,14 @@
 import { caseRecord, courtState, noCase, planOpenCase, planReplay, planWhatIf } from "../agent/court.js";
+import { checkSharedSource, findPair, noMap } from "../agent/shared-source.js";
 import { weighEvidence } from "../agent/weigh.js";
 import { App } from "./app.js";
 import { drawing } from "./components/pictogram.js";
 import { links, partners } from "./config.js";
-import { loadLibrary, problemText } from "./data.js";
+import { loadAgentWeb, loadLibrary, problemText } from "./data.js";
 import { button, h } from "./dom.js";
 import { caseText, language, translate } from "./i18n.js";
 import { locales } from "./locales/index.js";
-import { parseRoute } from "./router.js";
+import { parseRoute, webHref } from "./router.js";
 import { caseView } from "./views/case.js";
 import { docketView } from "./views/docket.js";
 import { homeView } from "./views/home.js";
@@ -23,14 +24,16 @@ const assistant = document.querySelector("#assistant");
 const storedKey = "memory-court.locale";
 const clerkKey = "memory-court.clerk";
 const local = location.protocol === "file:";
-const pages = { home: "#/", docket: "#/docket", judges: "#/judges" };
+const pages = { home: "#/", docket: "#/docket", judges: "#/judges", web: "#/web" };
+// The widest screen the clerk's panel covers whole: its width in styles.css.
+const phone = matchMedia("(width <= 30rem)");
 let library;
 let failure;
 let activeView;
 let locale = "en";
 let clerkLoad;
-let webMap;
-let webFailure;
+let web;
+let webFailed = false;
 let webLoad;
 let markReady;
 const ready = new Promise(resolve => {
@@ -63,10 +66,16 @@ function clerkToggleName(copy, open) {
   return copy(open ? "clerkClose" : "clerkTitle");
 }
 
+// On a phone the open panel covers the page, so the page behind it takes no focus and is not read out.
+function coverPage() {
+  for (const part of [skip, header, main, footer]) part.inert = phone.matches && !assistant.hidden;
+}
+
 // The clerk's panel sits beside the page. Its script, and the assistant runtime, load the first time it opens.
 function setClerkOpen(open, { focus = false } = {}) {
   assistant.hidden = !open;
   document.body.classList.toggle("clerk-open", open);
+  coverPage();
   const toggle = header.querySelector(".clerk-toggle");
   toggle?.setAttribute("aria-expanded", String(open));
   toggle?.setAttribute("aria-label", clerkToggleName(language(locale), open));
@@ -121,17 +130,17 @@ function writeClerkNote(note, copy) {
   }));
 }
 
-// The agent web map loads the first time its page opens, and the page draws again once it has.
-function loadWebMap() {
-  webLoad ??= fetch(new URL("../../data/agent-web.json", import.meta.url))
-    .then(response => {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.json();
-    })
-    .then(data => { webMap = data; }, error => { webFailure = error; })
-    .then(() => {
-      if (parseRoute(location.hash).page === "web") render(undefined, false);
-    });
+// The map of agent sites loads the first time its page opens, and the page draws again once it has, or could not.
+function loadWeb() {
+  webLoad ??= loadAgentWeb().then(index => {
+    web = index;
+  }, error => {
+    webFailed = true;
+    webLoad = undefined;
+    console.error("The map of agent sites could not load", error);
+  }).then(() => {
+    if (parseRoute(location.hash).page === "web") render(undefined, false);
+  });
 }
 
 function fileHelp(copy) {
@@ -175,8 +184,7 @@ function renderShell(copy, route) {
             header.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
           }, { lang: translate(id, "languageTag"), "aria-pressed": String(locale === id) }),
         ])))));
-  footer.replaceChildren(h("div", { class: "page-width footer__inner" }, copy("footer"),
-    links.firstIssues && [" · ", h("a", { href: links.firstIssues }, copy("firstIssues"))]));
+  footer.replaceChildren(h("div", { class: "page-width footer__inner" }, copy("footer")));
   renderClerk(copy);
 }
 
@@ -186,19 +194,23 @@ function render(snapshot, shell = true) {
   const copy = language(locale);
   const route = parseRoute(location.hash);
   activeView?.dispose?.();
-  if (shell) renderShell(copy, route);
+  if (shell) {
+    renderShell(copy, route);
+    // Opening the agent web page again reads its map again if it could not be read before.
+    webFailed = false;
+  }
   let title = copy("siteName");
 
   if (route.page === "home" && !local) {
     activeView = homeView(copy, library?.cases, locale);
   } else if (route.page === "web" && !local) {
     title = copy("webTitle");
-    if (webMap) {
-      activeView = webView(webMap, route, copy, locale);
+    if (web) {
+      activeView = webView(web, route, copy, locale);
     } else {
-      loadWebMap();
+      if (!webFailed) loadWeb();
       activeView = { element: h("div", { class: "page-width page-intro" }, h("h1", {}, copy("webTitle")),
-        h("p", { role: webFailure ? "alert" : "status" }, copy(webFailure ? "webError" : "webLoading"))) };
+        h("p", { role: webFailed ? "alert" : "status" }, copy(webFailed ? "webError" : "webLoading"))) };
     }
   } else if (local || failure || !library) {
     activeView = { element: h("div", { class: "page-width page-intro" },
@@ -238,6 +250,7 @@ App.page = {
   caseIds: () => library?.cases.map(item => item.id) ?? [],
   getState: () => courtState({
     cases: library?.cases, page: parseRoute(location.hash).page, locale, replay: openReplay()?.state(),
+    comparison: activeView?.comparison?.(),
     problem: failure && problemText(language("en"), failure),
   }),
   readCase({ caseId, timeline, language: chosen = locale }) {
@@ -247,6 +260,7 @@ App.page = {
     return caseRecord(original, { timeline, locale: Object.hasOwn(locales, chosen) ? chosen : locale });
   },
   weighEvidence,
+  checkSharedSource: args => checkSharedSource(args, loadAgentWeb),
   openCase(args) {
     if (!library) return notLoaded();
     const plan = planOpenCase(library.cases, args);
@@ -276,7 +290,7 @@ App.page = {
     control.reset();
     return App.page.getState();
   },
-  showPage({ page, language: next }) {
+  async showPage({ page, language: next, site, other }) {
     if (page === undefined && next === undefined) return { ok: false, reason: "Say which page to show or which language to use." };
     if (page !== undefined && !Object.hasOwn(pages, page)) {
       return { ok: false, reason: `Pages: ${Object.keys(pages).join(", ")}.`, field: "page" };
@@ -284,8 +298,18 @@ App.page = {
     if (next !== undefined && !Object.hasOwn(locales, next)) {
       return { ok: false, reason: `Languages: ${Object.keys(locales).join(", ")}.`, field: "language" };
     }
+    let href = pages[page];
+    if (page === "web") {
+      web ??= await loadAgentWeb().catch(() => undefined);
+      if (!web) return noMap();
+      if (site !== undefined || other !== undefined) {
+        const pair = findPair(web, { site, other });
+        if (!pair.ok) return pair;
+        href = webHref(pair.a, pair.b);
+      }
+    }
     if (next !== undefined) setLanguage(next);
-    if (page !== undefined) show(pages[page]);
+    if (page !== undefined) show(href);
     return App.page.getState();
   },
 };
@@ -301,6 +325,7 @@ window.addEventListener("hashchange", () => {
   // A visitor typing to the clerk keeps the focus in the chat.
   if (!assistant.contains(document.activeElement)) main.focus({ preventScroll: true });
 });
+phone.addEventListener("change", coverPage);
 assistant.querySelector(".assistant__close").addEventListener("click", () => setClerkOpen(false, { focus: true }));
 // Escape closes an agent card the runtime opened in the panel, or else the panel itself.
 assistant.addEventListener("keydown", event => {
@@ -324,6 +349,7 @@ if (!local) {
   } catch (error) {
     failure = error.problem ?? error.message;
   }
-  render(undefined, false);
+  // The agent web page shows no case, so it keeps the focus and whatever the visitor has opened there.
+  if (parseRoute(location.hash).page !== "web") render(undefined, false);
 }
 markReady();

@@ -108,12 +108,23 @@ export function buildWebMap(entries, read) {
   };
 }
 
-/** The map ready for questions: each site by id, whom it can ask, and who can ask it. Unlisted networks are named by address. */
+const bare = address => address.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+/**
+ * The map ready for questions: each site by id, whom it can ask, and who can ask it. Unlisted networks are named by
+ * address. A site's `label` is its name, with its page's address when another site has the same name.
+ */
 export function webIndex(map) {
+  const key = site => site.name.normalize("NFKC").toLowerCase();
+  const named = new Map();
+  for (const site of map.sites) named.set(key(site), (named.get(key(site)) ?? 0) + 1);
   const nodes = new Map();
-  for (const site of map.sites) nodes.set(site.id, { ...site, listed: true });
+  for (const site of map.sites) {
+    const label = named.get(key(site)) > 1 ? `${site.name} (${bare(site.page)})` : site.name;
+    nodes.set(site.id, { ...site, label, listed: true });
+  }
   for (const other of map.others ?? []) {
-    nodes.set(other.id, { ...other, name: other.network.replace(/^https?:\/\//, ""), listed: false });
+    nodes.set(other.id, { ...other, name: bare(other.network), label: bare(other.network), listed: false });
   }
   const asks = new Map([...nodes.keys()].map(id => [id, []]));
   const askedBy = new Map([...nodes.keys()].map(id => [id, []]));
@@ -122,7 +133,7 @@ export function webIndex(map) {
     asks.get(from).push(to);
     askedBy.get(to).push(from);
   }
-  return { nodes, asks, askedBy, unread: new Set(map.unread ?? []), read: map.read };
+  return { nodes, asks, askedBy, unread: new Set(map.unread ?? []), read: map.read, directory: map.directory };
 }
 
 // Every site `start` can reach along "can ask" links in at most `depth` steps, each with the shortest path to it.
@@ -146,17 +157,23 @@ function reach(web, start, depth) {
 /**
  * How the answers of sites `a` and `b` may share a source, through at most `depth` links on each side:
  * - "asks": `path` runs from the site that can ask, through any sites between, to the site whose answers it can pass on;
+ * - "mutual": each can ask the other directly;
  * - "shared": both can reach `via`, `a` by `left` and `b` by `right`, each path ending at `via`;
  * - "none": no link was found; `unread` names whichever of the two had a network file that could not be read;
  * - "same": `a` and `b` are one site.
- * Ties go to the shorter route, then to the site whose name sorts first.
+ * The shorter route wins, then the one whose site's name sorts first, so the order of `a` and `b` does not matter.
  */
 export function connection(web, a, b, depth = 3) {
   if (a === b) return { kind: "same", path: [a] };
   const fromA = reach(web, a, depth);
   const fromB = reach(web, b, depth);
-  if (fromA.has(b)) return { kind: "asks", path: fromA.get(b) };
-  if (fromB.has(a)) return { kind: "asks", path: fromB.get(a) };
+  const there = fromA.get(b);
+  const back = fromB.get(a);
+  if (there?.length === 2 && back?.length === 2) return { kind: "mutual", path: [a, b] };
+  if (there || back) {
+    const shorter = (there?.length ?? Infinity) - (back?.length ?? Infinity) || byName(web.nodes.get(a), web.nodes.get(b));
+    return { kind: "asks", path: shorter < 0 ? there : back };
+  }
   const name = id => web.nodes.get(id)?.name ?? id;
   let best = null;
   for (const [id, left] of fromA) {
@@ -170,6 +187,13 @@ export function connection(web, a, b, depth = 3) {
   }
   if (best) return { kind: "shared", via: best.via, left: best.left, right: best.right };
   return { kind: "none", unread: [a, b].filter(id => web.unread.has(id)) };
+}
+
+/** The networks at or near `a` and `b` whose files nobody read, so a link through them would not show. */
+export function unreadNear(web, a, b, depth = 3) {
+  // The last step of a route needs no file of its own.
+  const near = new Set([...reach(web, a, depth - 1).keys(), ...reach(web, b, depth - 1).keys()]);
+  return [...near].filter(id => web.unread.has(id) || !web.nodes.get(id).listed);
 }
 
 /** The listed sites that the most other sites can ask, most first; ties by name. */

@@ -7,7 +7,7 @@ import { BASES, MAX_REPORTS } from "./weigh.js";
    page's clerk and another site's agent read the same words. Every model call sends them, so keep them short. */
 
 export const CHANGES = Object.freeze(["retract", "remove", "observed", "self", "unstated"]);
-export const PAGES = Object.freeze(["home", "docket", "judges"]);
+export const PAGES = Object.freeze(["home", "docket", "judges", "web"]);
 
 const object = (properties = {}, required = []) => ({
   type: "object", additionalProperties: false, properties, ...(required.length ? { required } : {}),
@@ -26,11 +26,12 @@ export function toolSpecs(caseIds) {
   const exhibit = description => ({ type: "integer", minimum: 1, maximum: 99, description });
   const judge = side => ({ type: "string", enum: judgeIds, description: `Judge on the ${side}.` });
   const language = { type: "string", enum: Object.keys(locales), description: "Language for the text." };
+  const agentSite = description => ({ type: "string", minLength: 1, maxLength: 200, description });
   const specs = [
     {
       name: "get_court_state",
       effect: "read",
-      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, the partner sites' links, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
+      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, the partner sites' links, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit, or the two agent sites being compared. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
       inputSchema: object(),
     },
     {
@@ -54,12 +55,20 @@ export function toolSpecs(caseIds) {
               type: "string", enum: BASES,
               description: "How the source knows: record (it is the document or log), observed (saw it firsthand), read (read it in the record named in from), heard (heard it from the source named in from), self (about their own work), unstated (gave no source).",
             },
-            from: { type: "string", maxLength: 80, description: "For read and heard: where it came from, named as in that report." },
+            from: { type: "string", maxLength: 80, description: "Where it got the answer, named as in that source's own report. Needed for read and heard." },
             interested: { type: "boolean", description: "True when the source gains if the answer is believed." },
             withdrawn: { type: "boolean", description: "True when the source later took it back." },
           }, ["source", "answer", "basis"]),
         },
       }, ["question", "reports"]),
+    },
+    {
+      name: "check_shared_source",
+      effect: "read",
+      description: "Check whether two agent sites from the open agentic web challenge's directory can pass on each other's answers, or a third site's, by the network files they publish. Call it before treating two agreeing agent sites as two sources. Changes nothing on the page.",
+      inputSchema: object({
+        site: agentSite("An agent site's name in the directory, or its web address."), other: agentSite("The other site, named the same way."),
+      }, ["site", "other"]),
     },
     {
       name: "open_case",
@@ -96,8 +105,11 @@ export function toolSpecs(caseIds) {
     {
       name: "show_page",
       effect: "write",
-      description: "Show the home page, the docket of cases or the judges' leaderboard, or switch the page's language. Call it only when the visitor asks.",
-      inputSchema: object({ page: { type: "string", enum: PAGES, description: "Page to show." }, language }),
+      description: "Show the home page, the docket of cases, the judges' leaderboard or the agent web, which draws the link between two agent sites, or switch the page's language. Call it only when the visitor asks.",
+      inputSchema: object({
+        page: { type: "string", enum: PAGES, description: "Page to show." }, language,
+        site: agentSite("For web: an agent site to compare."), other: agentSite("For web: the site to compare it with."),
+      }),
     },
   ];
   return Object.fromEntries(specs.map(spec => [spec.name, spec]));

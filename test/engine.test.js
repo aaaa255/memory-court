@@ -309,6 +309,13 @@ test("run() names the judge, exhibit, claim and field when a judge's verdict is 
   const rumor = load(market).case;
   assert.throws(() => run(rumor, deciding("go")), /decision must be null, because this case asks for no decision/);
 
+  // A judge may leave out a value or a decision it does not have: that is no split from one that says null.
+  const terse = (publicCase, step) => {
+    const { verdicts: { east_bridge: { valueId, ...verdict } } } = judges.provenance(publicCase, step);
+    return { verdicts: { east_bridge: valueId === null ? verdict : { ...verdict, valueId } } };
+  };
+  assert.equal(diverge(run(rumor, "provenance"), run(rumor, terse)), null);
+
   // Unknown and withdrawn verdicts cite nothing, and that passes.
   const statuses = run(data, "provenance").steps.flatMap(step => Object.values(step.verdicts))
     .filter(verdict => verdict.support.length === 0).map(verdict => verdict.status);

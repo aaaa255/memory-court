@@ -5,12 +5,15 @@ import manifest from "../agent-manifest.json" with { type: "json" };
 import market from "../cases/market-rumor/case.json" with { type: "json" };
 import release from "../cases/release-fork/case.json" with { type: "json" };
 import retracted from "../cases/retracted-paper/case.json" with { type: "json" };
+import map from "../data/agent-web.json" with { type: "json" };
 import { ActionRegistry } from "../runtime/actions.js";
 import { parseHocon } from "../runtime/hocon.js";
 import { AgentNetwork, validateNetwork } from "../runtime/kernel.js";
 import { buildToolTable, dispatchToolCall, runAgent } from "../runtime/runner.js";
 import { TraceBus } from "../runtime/trace.js";
 import { caseRecord, courtState } from "../src/agent/court.js";
+import { checkSharedSource } from "../src/agent/shared-source.js";
+import { webIndex } from "../src/agent/web-map.js";
 import { weighEvidence } from "../src/agent/weigh.js";
 import { load } from "../src/engine/index.js";
 import { App } from "../src/ui/app.js";
@@ -64,6 +67,7 @@ const page = {
   getState: () => courtState({ cases, page: "home", locale: "en" }),
   readCase: ({ caseId, timeline, language }) => caseRecord(cases.find(item => item.id === caseId), { timeline, locale: language }),
   weighEvidence: args => weighEvidence(args),
+  checkSharedSource: args => checkSharedSource(args, async () => webIndex(map)),
 };
 for (const name of ["openCase", "setReplay", "whatIf", "resetWhatIfs", "showPage"]) {
   page[name] = args => {
@@ -236,6 +240,20 @@ test("the clerk reads the court and hands reports to the source counter, within 
   }
 });
 
+test("the clerk checks whether two agent sites can share a source before it calls them independent", async () => {
+  const { network } = await loadNetwork();
+  const model = new ScriptedModel([
+    { tool: "website_check_shared_source", arguments: { site: "Deadline Desk", other: "Spare Hours" } },
+    { text: "They may be one source: Spare Hours can ask Deadline Desk." },
+  ]);
+  const ctx = context(network, await registry(), model);
+  await runAgent(ctx, ctx.frontMan, "Both sites say 11 January. Are they two sources?", null, []);
+  const [checked] = model.toolResults(1);
+  assert.equal(checked.status, "succeeded");
+  assert.deepEqual(checked.result.routes, [["Spare Hours", "Deadline Desk"]]);
+  assert.match(network.getAgentSpec(ctx.frontMan).instructions, /Before you call two agreeing agent sites independent, run website_check_shared_source/);
+});
+
 test("the clerk may ask the two partner sites, each named on its card, and a declined card contacts no one", async () => {
   const { network } = await loadNetwork();
   const ctx = context(network, await registry(), new ScriptedModel([]));
@@ -271,8 +289,13 @@ test("a site that repeats another site's answer adds a voice, not an independent
     { source: "Deadline Desk", answer, basis: "read", from: "the challenge's rules" },
     { source: "Spare Hours", answer, basis: "heard", from: "Deadline Desk" },
   ] });
+  const relayedFirst = weighEvidence({ question, reports: [
+    { source: "Spare Hours", answer, basis: "heard", from: "Deadline Desk" },
+    { source: "Deadline Desk", answer, basis: "read", from: "the challenge's rules" },
+  ] });
   assert.equal(direct.independentSources, 1);
   assert.equal(relayed.independentSources, 1, "Two sites agree, but both answers trace back to the same rules.");
+  assert.equal(relayedFirst.independentSources, 1, "The clerk may ask either site first.");
 });
 
 /** Just enough of an element for the consent card's focus handling in site.js. */

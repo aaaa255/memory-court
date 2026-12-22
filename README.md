@@ -34,6 +34,8 @@ Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 - **Ask the clerk** to walk you through any of this, or to weigh reports of your own.
 - **Check two agent sites** on the [Agent web](https://aaaa255.github.io/memory-court/#/web) page: whether one can ask the other, or both can ask a third, according to the network files in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md). Sites that are linked this way may agree because they share one source.
 
+<img src="docs/images/web.png" alt="The Agent web page with Spare Hours and Deadline Desk picked. An arc points from Spare Hours to Deadline Desk, and a stamp says Linked.">
+
 ## Ask the clerk
 
 Press **Clerk** in the top bar to open the court clerk, an AI assistant that
@@ -43,6 +45,7 @@ runs in your browser. Ask it to:
 - open a case at any exhibit, with any two judges side by side;
 - try a what-if, then undo it;
 - count the independent sources behind reports you describe, and show how each judge would rule;
+- check whether two agent sites can share a source, and draw the link between them;
 - ask two other agent sites when a contest closes, then count the sources behind their answers (see [Linked sites](#linked-sites)).
 
 It cannot check whether a claim is true in the world, search the web, or
@@ -55,9 +58,16 @@ to the provider you choose. The key is saved in this browser for this site. To
 remove it, delete the saved setup in the settings, then close the tab.
 
 Other agent sites can call the clerk at its network URL,
-`https://aaaa255.github.io/memory-court/memory_court`. They get two reads, a
-case record and the source count, and nothing that changes a page. To see a
-replay, their visitors open this site.
+`https://aaaa255.github.io/memory-court/memory_court`. They get three reads and
+nothing that changes a page:
+
+| Read | What it answers |
+| --- | --- |
+| `weigh_evidence` | How many independent sources are behind these reports? |
+| `check_shared_source` | Can these two agent sites pass on each other's answers, or a third site's? |
+| `read_case` | What is in this case, and where does each judge go wrong? |
+
+To see a replay, their visitors open this site.
 
 ### Linked sites
 
@@ -127,12 +137,6 @@ See the [failure zoo](docs/failure-zoo.md) for all eight error labels and replay
 
 Read [CONTRIBUTING](CONTRIBUTING.md) before your first pull request.
 
-## For ECWoC 2027 contributors
-
-1. Pick an unassigned issue labeled `good first issue` or `no-code`.
-   Browse [good first issues](https://github.com/aaaa255/memory-court/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [no-code issues](https://github.com/aaaa255/memory-court/issues?q=is%3Aissue+is%3Aopen+label%3Ano-code).
-2. Comment on it to claim it, then follow [CONTRIBUTING](CONTRIBUTING.md#claim-an-issue) from there to your pull request.
-
 ## Commands
 
 | Task | Direct command | npm script |
@@ -159,7 +163,7 @@ memory-court/
 ├── bridge/               the reads other agent sites may call
 ├── runtime/              the assistant runtime, Apache-2.0
 ├── cases/
-├── data/               the agent web map
+├── data/                 the agent web map
 ├── docs/
 ├── scripts/
 ├── src/

@@ -83,6 +83,74 @@ test("a report read in a record leans on that record, and an interested witness 
   assert.deepEqual(verdicts(interested).provenance, ["unverified", "Safe"]);
 });
 
+test("the count is the same whichever report is listed first", () => {
+  const calendar = { source: "Ana", answer: "Friday", basis: "read", from: "the release calendar" };
+  const chain = [calendar, { source: "Bo", answer: "Friday", basis: "heard", from: "Ana" }, { source: "Cy", answer: "Friday", basis: "heard", from: "Bo" }];
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const reports = order.map(index => chain[index]);
+    const result = weighEvidence({ question: "When is the launch?", reports });
+    assert.equal(result.independentSources, 1, order.join());
+    // The rows keep the caller's numbers and order, whatever order the reports were weighed in.
+    assert.deepEqual(result.reports.map(row => [row.report, row.source, row.tracesTo]),
+      reports.map((report, index) => [index + 1, report.source, "the release calendar"]), order.join());
+    assert.deepEqual(verdicts(result).provenance, ["established", "Friday"], order.join());
+
+    const taken = weighEvidence({ question: "When is the launch?", reports: reports.map(report => ({ ...report, withdrawn: report === calendar })) });
+    assert.equal(taken.independentSources, 0, "a withdrawal reaches every report that passes it on: " + order.join());
+    assert.deepEqual(verdicts(taken).provenance, ["withdrawn", null], order.join());
+  }
+
+  // Moving a report behind its source leaves the most recent answer as it was.
+  const latest = weighEvidence({ question: "When is the launch?", reports: [
+    { source: "Bo", answer: "Friday", basis: "heard", from: "Ana" },
+    { source: "Ana", answer: "Friday", basis: "observed" },
+    { source: "Cy", answer: "Monday", basis: "observed" },
+  ] });
+  assert.deepEqual(verdicts(latest).latest, ["established", "Monday"]);
+  assert.deepEqual(verdicts(latest).gullible, ["established", "Monday"]);
+});
+
+test("reports that only cite each other count as one source", () => {
+  const cites = (source, from) => ({ source, answer: "Friday", basis: "heard", from });
+  const pair = weighEvidence({ question: "When?", reports: [cites("Bo", "Ana"), cites("Ana", "Bo")] });
+  assert.equal(pair.independentSources, 1);
+  assert.deepEqual(verdicts(pair).provenance, ["unverified", "Friday"]);
+  // Dee passes on a circle without being part of it.
+  const circle = weighEvidence({ question: "When?", reports: [cites("Dee", "Ana"), cites("Ana", "Bo"), cites("Bo", "Cy"), cites("Cy", "Ana")] });
+  assert.equal(circle.independentSources, 1);
+});
+
+test("one source stays one however the reports name it", () => {
+  const count = (...reports) => weighEvidence({ question: "When?", reports: reports.map(report => ({ answer: "Friday", ...report })) }).independentSources;
+  const read = { source: "Ana", basis: "read", from: "the rules" };
+  assert.equal(count(read, { source: "Bo", basis: "heard", from: "the rules" }), 1, "heard from what another read");
+  assert.equal(count(read, { source: "Bo", basis: "read", from: "Rules" }), 1, "case and a leading \"the\"");
+  assert.equal(count(read, { source: "Bo", basis: "read", from: "Ana" }), 1, "read what another listed source wrote");
+  assert.equal(count({ source: "Ana", basis: "observed" }, { source: "Bo", basis: "read", from: "Ana" }), 1, "read a witness's words");
+  assert.equal(count({ source: "Rules", basis: "record" }, { source: "Bo", basis: "observed", from: "the rules" }), 1, "saw it in a record");
+  assert.equal(count(read, { source: "Contest page", basis: "record", from: "the rules" }), 1, "a page that copies the rules");
+  assert.equal(count({ source: "Ana", basis: "observed", from: "Ana" }, { source: "Bo", basis: "observed" }), 2, "naming oneself adds nothing");
+  assert.equal(count(read, { source: "Bo", basis: "read", from: "the co-host's page" }), 2, "two records are two sources");
+
+  // A report that misquotes its source still traces back to it, and so does one that repeats an answer the source dropped.
+  assert.equal(count({ source: "Calendar", answer: "Monday", basis: "record" }, { source: "Bo", basis: "heard", from: "the calendar" }), 1);
+  const changed = weighEvidence({ question: "When?", reports: [
+    { source: "Ana", answer: "Friday", basis: "read", from: "the calendar" },
+    { source: "Ana", answer: "Monday", basis: "read", from: "the update" },
+    { source: "Bo", answer: "Friday", basis: "heard", from: "Ana" },
+  ] });
+  assert.deepEqual(changed.reports.map(row => row.tracesTo), ["the calendar", "the update", "the calendar"]);
+});
+
+test("reading a site that gave no source does not make its answer firsthand", () => {
+  const result = weighEvidence({ question: "When?", reports: [
+    { source: "Rumor site", answer: "Friday", basis: "unstated" },
+    { source: "Bo", answer: "Friday", basis: "read", from: "Rumor site" },
+  ] });
+  assert.deepEqual(result.reports.map(row => row.grade), ["claim", "claim"]);
+  assert.deepEqual(verdicts(result).provenance, ["unverified", "Friday"]);
+});
+
 test("weigh_evidence refuses an incomplete report and names the field", () => {
   const report = { source: "Bo", answer: "Friday", basis: "observed" };
   const refusals = [
@@ -139,6 +207,10 @@ test("the court state lists the cases and judges, and says when the library is s
     { name: "Deadline Desk", link: "https://deadline-desk-agent.pages.dev/" },
     { name: "Spare Hours", link: "https://spare-hours-agent.pages.dev/" },
   ]);
+  // Only the agent web page has two sites to compare, and none are picked while its map loads.
+  assert.ok(!("comparedSites" in state));
+  assert.equal(courtState({ cases, page: "web", locale: "en" }).comparedSites, null);
+  assert.deepEqual(courtState({ cases, page: "web", locale: "en", comparison: { linked: true } }).comparedSites, { linked: true });
 });
 
 test("the open case shows the exhibit on screen, both judges there and where they first split", () => {
@@ -223,7 +295,7 @@ test("the clerk's tools match the manifest and the network, with schema words th
 
 test("the page's actions wrap App.page, local to this page", async () => {
   const calls = [];
-  const methods = ["getState", "readCase", "weighEvidence", "openCase", "setReplay", "whatIf", "resetWhatIfs", "showPage"];
+  const methods = ["getState", "readCase", "weighEvidence", "checkSharedSource", "openCase", "setReplay", "whatIf", "resetWhatIfs", "showPage"];
   App.page = {
     ready: Promise.resolve(),
     caseIds: () => ["release-fork"],
@@ -241,17 +313,18 @@ test("the page's actions wrap App.page, local to this page", async () => {
     assert.deepEqual(await definition.execute({ probe: index }), { ok: true });
     assert.deepEqual(calls.at(-1), [methods[index], { probe: index }]);
   }
-  assert.deepEqual(registered[3].inputSchema.properties.caseId.enum, ["release-fork"]);
+  const open = registered.find(item => item.name === "open_case");
+  assert.deepEqual(open.inputSchema.properties.caseId.enum, ["release-fork"]);
 });
 
-test("other agent sites get two reads, open to every site, that answer as the page's own", async () => {
+test("other agent sites get three reads, open to every site, that answer as the page's own", async () => {
   const fetch = globalThis.fetch;
   globalThis.fetch = async url => new Response(await readFile(url));
   try {
     const { registerActions } = await import("../bridge/bridge-actions.js");
     const shared = [];
     await registerActions({ register: definition => shared.push(definition) });
-    assert.deepEqual(shared.map(item => item.name), ["read_case", "weigh_evidence"]);
+    assert.deepEqual(shared.map(item => item.name), ["read_case", "weigh_evidence", "check_shared_source"]);
     // The bridge loads the shipped library, so its case list is the index's.
     const index = JSON.parse(await readFile(new URL("../cases/index.json", import.meta.url), "utf8"));
     const specs = toolSpecs(index.map(entry => entry.id));
@@ -262,6 +335,23 @@ test("other agent sites get two reads, open to every site, that answer as the pa
     assert.deepEqual(await shared[0].execute({ caseId: "market-rumor" }), caseRecord(marketCase));
     assert.equal((await shared[0].execute({ caseId: "nope" })).field, "caseId");
     assert.equal((await shared[1].execute({ question: "When?", reports: [{ source: "Ana", answer: "Friday", basis: "observed" }] })).ok, true);
+    assert.equal((await shared[2].execute({ site: "Spare Hours", other: "Deadline Desk" })).finding, "Spare Hours can ask Deadline Desk.");
+  } finally {
+    globalThis.fetch = fetch;
+  }
+});
+
+test("when the case files cannot be read, the shared reads that need none still answer", async () => {
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("", { status: 503 });
+  try {
+    const { registerActions } = await import("../bridge/bridge-actions.js");
+    const shared = {};
+    await registerActions({ register: definition => { shared[definition.name] = definition; } });
+    const refused = await shared.read_case.execute({ caseId: "market-rumor" });
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason, /could not be read/);
+    assert.equal((await shared.weigh_evidence.execute({ question: "When?", reports: [{ source: "Ana", answer: "Friday", basis: "observed" }] })).ok, true);
   } finally {
     globalThis.fetch = fetch;
   }

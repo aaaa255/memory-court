@@ -1,7 +1,6 @@
 import {
   dependents, diverge, exhibitStates, judges, materializeVariant, run, score,
 } from "../engine/index.js";
-import { decide } from "../engine/decision.js";
 import { locales } from "./locales/index.js";
 
 export const DEFAULT_LEFT = "headcount";
@@ -105,15 +104,6 @@ export function evidenceLinks(model, step = model.caseData.exhibits.length - 1, 
 export function exhibitNumber(model, id) {
   const index = model.positions.get(id);
   return index === undefined ? id : "#" + (index + 1);
-}
-
-export function idealDecision(model, exhibitId) {
-  const points = model.caseData.checkpoints.filter(point => point.after === exhibitId);
-  const verdicts = Object.fromEntries(points.map(point => [point.claimId, {
-    status: point.status, valueId: point.valueId, scope: model.claims.get(point.claimId).scope,
-  }]));
-  if (!model.caseData.decision?.requires.every(({ claimId }) => Object.hasOwn(verdicts, claimId))) return null;
-  return decide(model.caseData, verdicts);
 }
 
 export function removalIds(caseData, exhibitId) {

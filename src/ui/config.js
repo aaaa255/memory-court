@@ -10,7 +10,6 @@ export const links = Object.freeze({
   // The guide's section on replacing a report: a case that catches a stale value starts there.
   replaceEvidence: writeCase + "#4-withdraw-or-replace-evidence",
   addJudge: repository ? repository + "/blob/HEAD/docs/add-a-judge.md" : "./docs/add-a-judge.md",
-  firstIssues: repository ? repository + "/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" : "",
   appeal: repository ? repository + "/issues/new" : "./CONTRIBUTING.md",
 });
 
