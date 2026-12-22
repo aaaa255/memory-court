@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import map from "../data/agent-web.json" with { type: "json" };
 import {
-  buildWebMap, connection, mostAsked, networkAddress, networkCalls, networkFile, parseDirectory, webIndex,
+  buildWebMap, connection, examplePairs, listedSites, mostAsked, networkAddress, networkCalls, networkFile, parseDirectory, webIndex,
 } from "../src/agent/web-map.js";
 import { parseRoute, webHref } from "../src/ui/router.js";
 
@@ -103,6 +103,20 @@ test("the link between two sites is the same whichever is named first", () => {
       if (there.kind === "asks") assert.deepEqual(there, back, a + " and " + b);
       else assert.deepEqual([there.kind, there.via], [back.kind, back.via], a + " and " + b);
     }
+  }
+});
+
+test("the examples are a pair for each answer, with the same first site, and fall back when a site leaves the map", () => {
+  const sites = ["a", "b", "c", "d", "e"].map(id => ({ id, name: id.toUpperCase(), page: "https://" + id + ".example/" }));
+  const web = webIndex({ read: "2026-12-21", sites, others: [], asks: [["a", "b"], ["c", "b"], ["d", "e"]], unread: [] });
+  assert.deepEqual(listedSites(web).map(({ id }) => id), ["a", "b", "c", "d", "e"]);
+  const examples = { asks: ["a", "b"], shared: ["a", "c"], none: ["a", "e"] };
+  assert.deepEqual(examplePairs(web, "a", "b"), examples);
+  assert.deepEqual(examplePairs(web, "gone", "b"), examples, "the most asked site and one that asks it");
+  assert.deepEqual(examplePairs(webIndex({ read: "2026-12-21", sites, others: [], asks: [], unread: [] }), "a", "b"), {});
+  const shipped = webIndex(map);
+  for (const [kind, pair] of Object.entries(examplePairs(shipped, "spare-hours", "deadline-desk"))) {
+    assert.equal(connection(shipped, ...pair).kind, kind);
   }
 });
 

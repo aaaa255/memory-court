@@ -196,9 +196,35 @@ export function unreadNear(web, a, b, depth = 3) {
   return [...near].filter(id => web.unread.has(id) || !web.nodes.get(id).listed);
 }
 
+/** The listed sites by name. */
+export function listedSites(web) {
+  return [...web.nodes.values()].filter(node => node.listed).sort(byName);
+}
+
 /** The listed sites that the most other sites can ask, most first; ties by name. */
 export function mostAsked(web, count = 6) {
-  return [...web.nodes.values()].filter(node => node.listed && web.askedBy.get(node.id).length > 0)
+  return listedSites(web).filter(node => web.askedBy.get(node.id).length > 0)
     .sort((a, b) => web.askedBy.get(b.id).length - web.askedBy.get(a.id).length || byName(a, b))
     .slice(0, count).map(node => ({ id: node.id, askers: web.askedBy.get(node.id).length }));
+}
+
+/**
+ * A pair of sites for each answer connection() can give: `asks`, where one can ask the other, `shared`, where both can
+ * ask a third, and `none`. All three start from the same site, so only the second one changes between them. That is
+ * `first` with `second` while the map links them, or else the most asked site with one that can ask it. An answer the
+ * map has no pair for is left out.
+ */
+export function examplePairs(web, first, second) {
+  const direct = (a, b) => {
+    const link = web.nodes.get(a)?.listed && web.nodes.get(b)?.listed ? connection(web, a, b) : null;
+    return link?.kind === "asks" && link.path.length === 2 ? link.path : null;
+  };
+  const [hub] = mostAsked(web, 1);
+  const asks = direct(first, second) ?? (hub ? web.askedBy.get(hub.id).map(id => direct(id, hub.id)).find(Boolean) : null);
+  if (!asks) return {};
+  const [site] = asks;
+  const find = (candidates, fits) => candidates.map(({ id }) => id).find(id => id !== site && fits(connection(web, site, id)));
+  const shared = find(listedSites(web), link => link.kind === "shared" && link.left.length === 2 && link.right.length === 2);
+  const none = find(mostAsked(web, Infinity), link => link.kind === "none" && link.unread.length === 0);
+  return { asks, ...(shared && { shared: [site, shared] }), ...(none && { none: [site, none] }) };
 }

@@ -6,7 +6,7 @@ import { drawing } from "./components/pictogram.js";
 import { links, partners } from "./config.js";
 import { loadAgentWeb, loadLibrary, problemText } from "./data.js";
 import { button, h } from "./dom.js";
-import { caseText, language, translate } from "./i18n.js";
+import { caseText, language, textParts, translate } from "./i18n.js";
 import { locales } from "./locales/index.js";
 import { parseRoute, webHref } from "./router.js";
 import { caseView } from "./views/case.js";
@@ -122,12 +122,8 @@ function renderClerk(copy) {
  * tab, so the clerk's chat stays open here.
  */
 function writeClerkNote(note, copy) {
-  const marks = Object.fromEntries(partners.map((site, index) => ["partner" + (index + 1), `\u0000${index}\u0000`]));
-  note.replaceChildren(...copy("clerkNote", marks).split("\u0000").map((part, index) => {
-    if (index % 2 === 0) return part;
-    const site = partners[Number(part)];
-    return h("a", { href: site.page, target: "_blank", rel: "noopener" }, site.name);
-  }));
+  note.replaceChildren(...textParts(copy, "clerkNote", Object.fromEntries(partners.map((site, index) =>
+    ["partner" + (index + 1), h("a", { href: site.page, target: "_blank", rel: "noopener" }, site.name)]))));
 }
 
 // The map of agent sites loads the first time its page opens, and the page draws again once it has, or could not.
@@ -204,12 +200,12 @@ function render(snapshot, shell = true) {
   if (route.page === "home" && !local) {
     activeView = homeView(copy, library?.cases, locale);
   } else if (route.page === "web" && !local) {
-    title = copy("webTitle");
+    title = copy("webNav");
     if (web) {
-      activeView = webView(web, route, copy, locale);
+      activeView = webView(web, route, copy, locale, snapshot);
     } else {
       if (!webFailed) loadWeb();
-      activeView = { element: h("div", { class: "page-width page-intro" }, h("h1", {}, copy("webTitle")),
+      activeView = { element: h("div", { class: "page-width page-intro" }, h("h1", {}, copy("webNav")),
         h("p", { role: webFailed ? "alert" : "status" }, copy(webFailed ? "webError" : "webLoading"))) };
     }
   } else if (local || failure || !library) {

@@ -3,7 +3,7 @@ import { h } from "../dom.js";
 import { countText, verdictText } from "../i18n.js";
 import { judgeMark, pictogram } from "./pictogram.js";
 import { initialOf } from "./stage.js";
-import { decisionStamp, verdictStamp } from "./stamps.js";
+import { decisionStamp, decisionText, verdictStamp } from "./stamps.js";
 
 /* The bench sets two judges side by side. Each column has a judge picker next to the drawing of what that judge
    goes by, the case's checkpoints as dots (filled when the judge got one right, a red ring when it got one wrong,
@@ -106,6 +106,9 @@ export function bench({ copy, locale, localized, onJudge, onCite }) {
 
   function update(model, view, state) {
     const rows = new Map(view.rows.map(row => [row.exhibit.id, row]));
+    // Verdicts such as "Submit Friday" need more room beside a judge's name than "Hold" does; see styles.css.
+    element.classList.toggle("bench--long-verdicts", Boolean(state.caseData.decision)
+      && ["go", "hold"].some(decision => decisionText(state.caseData, decision, locale).length > 8));
     for (const side of SIDES) {
       const judgeId = state[side];
       const head = heads.get(side);

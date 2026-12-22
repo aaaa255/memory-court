@@ -29,9 +29,9 @@ node scripts/serve.mjs
 - **做假设实验**，撤回、删除或改变证物的依据，找出分岔点。
 - **查看上诉和排行榜**，在检查点对照作者写的理想判决，并比较不同策略。
 - **问书记员**，让它带你看这些，或者帮你掂量你自己听到的说法。
-- **查两个智能体网站**：在[智能体网络](https://aaaa255.github.io/memory-court/#/web)页，看一个能否询问另一个，或两者是否都能询问同一个网站，依据是挑战[智能体网站目录](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)里各网站的网络文件。这样关联的网站说法一致，可能只是同一个来源。
+- **查两个 AI 网站**：两个网站给了你同样的答案，算一个来源还是两个？[智能体网络](https://aaaa255.github.io/memory-court/#/web)页用一段小动画回答：一个能不能去问另一个，或者两个是不是都能去问同一家。范围是挑战[智能体网站目录](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)里的所有网站，依据是它们公开的网络文件；文件只说明能问谁，不说明实际问过谁。
 
-<img src="docs/images/web.png" alt="智能体网络页，选中了 Spare Hours 和 Deadline Desk。一条弧线从 Spare Hours 指向 Deadline Desk，印章写着 Linked。">
+<img src="docs/images/web.png" alt="智能体网络页，标题是「两个 AI 都这么说，可能是同一个来源」。两个机器人 Spare Hours 和 Deadline Desk 各给了你一个答案，一条红线说明 Spare Hours 可以去问 Deadline Desk，于是划掉一个答案，盖章「1 个来源」。下方每个小机器人代表目录里的一个网站，红色的可以去问别的网站。">
 
 ## 问书记员
 
@@ -46,7 +46,7 @@ node scripts/serve.mjs
 
 它不能核实一个说法在现实中是否属实，不能上网搜索，也不能改动案例库。新案例和新法官仍然通过 pull request 加入。
 
-书记员用的是你自己的 AI 服务密钥，例如 Otari、OpenRouter、Google AI Studio、Groq、OpenAI 或 Anthropic。在面板的 **⚙ AI model settings** 里添加。你的消息和书记员读到的案例数据会发给你选的服务商。密钥只保存在这个浏览器里、只给本站用。要删除它，先在设置里删掉保存的配置，再关闭标签页。
+书记员用的是你自己的 AI 服务密钥，例如 Otari、OpenRouter、Google AI Studio、Groq、OpenAI 或 Anthropic，也可以用你自己电脑上的模型，例如 Ollama 或 LM Studio 里的。在面板的 **⚙ AI model settings** 里添加；面板上没有按钮的服务商，在 **Advanced settings** 里填它的地址，页面能连接的地址写在 [`index.html`](index.html) 的安全策略里。用自己电脑上的模型时，要先让它接受本站的请求：Ollama 设置 `OLLAMA_ORIGINS`，LM Studio 打开 **Enable CORS**；浏览器询问时选允许。你的消息和书记员读到的案例数据会发给你选的服务商。密钥只保存在这个浏览器里、只给本站用。要删除它，先在设置里删掉保存的配置，再关闭标签页。
 
 其他智能体网站可以通过网络地址 `https://aaaa255.github.io/memory-court/memory_court` 调用书记员。它们只能做三种读取，不能改动任何页面：
 

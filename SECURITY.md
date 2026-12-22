@@ -13,7 +13,8 @@ The clerk can also ask two partner agent sites,
 [Spare Hours](https://spare-hours-agent.pages.dev/). Each time, a card first
 names the site and shows the start of the request, and nothing is sent unless
 the visitor agrees. The page's Content-Security-Policy allows connections only
-to this site, the providers the clerk's settings list, and those two sites.
+to this site, the AI providers it names, a model on the visitor's own computer,
+and those two sites.
 
 ## Report privately
 

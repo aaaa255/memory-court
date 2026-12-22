@@ -234,7 +234,7 @@ body:has(.cover) #site-footer { display: none; }
 .type-tag--what-if { color: var(--surface); background: var(--ink); border-color: var(--ink); }
 
 .bench { display: grid; grid-template-columns: minmax(7rem, .5fr) repeat(2, minmax(0, 1fr)); border-block-start: 1px solid rgb(var(--ink-rgb) / .12); }
-.bench__judge { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "pick stamp" "dots stamp"; align-items: center; gap: .5rem .9rem; min-width: 0; padding: .85rem 1.1rem .8rem; border-inline-start: 1px solid rgb(var(--ink-rgb) / .1); }
+.bench__judge { container-type: inline-size; display: grid; grid-template-columns: minmax(min-content, 1fr) auto; grid-template-areas: "pick stamp" "dots stamp"; align-items: center; gap: .5rem .9rem; min-width: 0; padding: .85rem 1.1rem .8rem; border-inline-start: 1px solid rgb(var(--ink-rgb) / .1); }
 .bench__pick { grid-area: pick; display: flex; align-items: center; gap: .45rem; min-width: 0; }
 .bench__mark { display: flex; font-size: 1rem; }
 .bench__mark:empty { display: none; }
@@ -244,10 +244,14 @@ body:has(.cover) #site-footer { display: none; }
 .bench__judge select:hover { border-color: var(--ink); }
 .bench__judge .case-dots { grid-area: dots; }
 .bench__decision { grid-area: stamp; }
-/* When a judge's column is too narrow for the name and the verdict side by side, as beside the clerk's panel on a
-   laptop, the menu would cut the name. The name then takes the whole first row, and the verdict moves down beside the
-   dots. 18.5rem leaves room for the widest stamp, "Hold". Phones stack all three instead; see the end of this file. */
+.bench__decision .decision { font-size: clamp(1.1rem, 5.5cqi, 1.45rem); overflow-wrap: break-word; }
+/* The menu always shows the judge's whole name. When the name and the verdict do not fit side by side, the name takes
+   the whole first row, and the verdict moves down beside the dots. "Hold" fits from 18.5rem on. A long verdict, such as
+   "Submit Friday", always goes below. Phones stack all three instead; see the end of this file. */
 @media (width >= 620px) {
+  .bench__judge select { max-width: none; }
+  .bench--long-verdicts .bench__pick { grid-column: 1 / -1; grid-row: 1; }
+  .bench--long-verdicts .bench__decision { grid-column: 2; grid-row: 2; }
   @container (width < 18.5rem) {
     .bench__pick { grid-column: 1 / -1; grid-row: 1; }
     .bench__decision { grid-column: 2; grid-row: 2; }
@@ -441,48 +445,121 @@ body:has(.cover) #site-footer { display: none; }
 body > dialog h2 { margin: 0 0 12px; font: 700 1.25em var(--display); }
 body > dialog button { margin-right: 8px; }
 
-/* Same source? Two directory sites, the links between them, and the most-asked sites as cards. */
-.web-page .page-head { align-items: center; }
-.web-help { position: relative; margin-inline-start: auto; }
-.web-help .legend__panel { width: min(26rem, calc(100vw - 2rem)); font: 500 .95rem/1.5 var(--sans); }
-.web-help .legend__panel p { margin: 0; }
+/* The Agent web page. Its headline, the scene that plays it out, three examples to press, and a crowd with one small
+   robot per listed site. The robots follow the evidence graph's colours: hollow for a site that passes on what it
+   heard, red for the source. The page is a container, so it also stacks beside the clerk's panel. */
+.web-page { container: web / inline-size; }
+.web-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". card" "title card" "examples card" ". card"; column-gap: clamp(1.5rem, 4vw, 3.5rem); }
+.web-hero h1 { grid-area: title; font-size: clamp(2.1rem, 4.2cqi, 3.2rem); text-wrap: balance; }
+[lang="zh-CN"] .web-hero h1 { line-height: 1.22; }
+.web-accent { display: block; color: var(--brick); }
+.web-examples { grid-area: examples; display: grid; gap: .6rem; margin-block-start: clamp(1.4rem, 3.6vh, 2.2rem); }
+.web-example { display: flex; align-items: center; gap: 1rem; width: 100%; padding: .5rem 1.1rem .5rem .8rem; border: 1.5px solid rgb(var(--ink-rgb) / .16); border-radius: 16px; background: transparent; text-align: start; text-wrap: balance; font: 700 1.07rem/1.3 var(--display); transition: border-color 180ms ease, background-color 180ms ease; }
+.web-example:hover { border-color: rgb(var(--ink-rgb) / .5); background: var(--surface); }
+.web-example[aria-pressed="true"] { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink); }
+.web-relation { flex: 0 0 auto; width: 4.6rem; height: auto; overflow: visible; }
+.web-relation .web-robot__shell { stroke-width: 1.7; }
+.web-relation .web-robot__wire { stroke-width: 1.7; }
+.web-relation__link, .web-relation__cross { fill: none; stroke: var(--brick); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.web-relation__cross { stroke: var(--ink); }
+
+.web-card { grid-area: card; container: scene / inline-size; position: relative; border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 22px; background: var(--surface); box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .05), 0 32px 64px -44px rgb(var(--shadow-rgb) / .45); }
+.web-help { position: absolute; z-index: 4; inset-block-start: .9rem; inset-inline-end: .9rem; }
+.web-help .legend__panel { width: min(25rem, calc(100cqi - 2.4rem)); font: 500 .95rem/1.5 var(--sans); }
 .web-help .legend__panel p + p { margin-block-start: .7rem; }
-.web-picks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem 1rem; margin-block-end: 1.2rem; }
-.web-pick { flex: 0 1 19rem; min-width: 0; }
-.web-pick select { width: 100%; padding: .6rem 1rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); color: var(--ink); font: 700 1rem/1.2 var(--display); cursor: pointer; }
-.web-pick select:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.web-picks__and { color: var(--brick); font: 800 1.4rem/1 var(--display); }
-.web-link { display: grid; justify-items: center; gap: 1.3rem; margin: 0; padding: clamp(1.4rem, 4vw, 2.4rem) clamp(1rem, 3vw, 2rem); border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 22px; background: var(--surface); }
-.web-chain { display: flex; align-items: flex-start; justify-content: safe center; max-width: 100%; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
-.web-node { flex: 0 0 7.6rem; display: grid; justify-items: center; gap: .55rem; text-align: center; }
-.web-mark { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--surface); color: var(--ink); font: 800 1.35rem/1 var(--display); }
-.web-node--picked .web-mark { background: var(--ink); color: var(--surface); }
-.web-node--source .web-mark, .web-mark--source { border-color: var(--brick); background: var(--brick); color: var(--surface); }
-.web-node__name { color: var(--ink); font: 700 .98rem/1.3 var(--display); overflow-wrap: anywhere; }
-a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underline-offset: .2em; }
-.web-hop { flex: 0 0 4.6rem; margin-block-start: .1rem; color: var(--brick); }
-.web-hop svg { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.web-hop--left svg { transform: scaleX(-1); }
-.web-gap { flex: 0 0 4.6rem; }
-.web-verdict { display: grid; justify-items: center; gap: .8rem; text-align: center; }
-.web-stamp { display: inline-grid; justify-items: center; gap: .1rem; }
-.web-stamp__date { font-size: .55em; letter-spacing: .12em; }
-.web-sentence { max-width: 36rem; margin: 0; font: 600 1.08rem/1.45 var(--display); }
-.web-hubs { margin-block-start: clamp(1.8rem, 5vh, 3rem); }
-.web-hubs h2 { margin: 0 0 1rem; font: 800 1.35rem/1.2 var(--display); }
-.web-hub-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 1.6vw, 1.2rem); margin: 0; padding: 0; list-style: none; }
-.web-hub-list > li { display: grid; }
-.web-hub { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; row-gap: .5rem; align-items: center; padding: .9rem 1rem; border: 1px solid rgb(var(--ink-rgb) / .14); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
-.web-hub:hover { transform: translateY(-3px); border-color: rgb(var(--ink-rgb) / .4); }
-.web-hub:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.web-hub > .web-mark { grid-row: 1 / span 2; }
-.web-hub__name { font: 700 1rem/1.25 var(--display); overflow-wrap: anywhere; }
-.web-hub__askers { display: flex; align-items: center; }
-.web-mark--small { width: 1.6rem; height: 1.6rem; margin-inline-end: -.35rem; border-width: 1.5px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: .72rem; box-shadow: 0 0 0 2px var(--surface); }
-.web-hub__more { margin-inline-start: .65rem; font: 700 .85rem/1 var(--display); }
+.web-scene__stage { position: relative; aspect-ratio: 640 / 420; margin: clamp(.6rem, 1.6cqi, 1.1rem) clamp(.2rem, 1.4cqi, 1rem) 0; }
+.web-scene__stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.web-scene__air { z-index: 3; pointer-events: none; }
+.web-scene__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 5.2rem; padding: .8rem 1.1rem .9rem 1.4rem; border-block-start: 1px solid rgb(var(--ink-rgb) / .1); }
+.web-caption { display: grid; align-items: center; font: 700 clamp(1.05rem, 1.5vw, 1.25rem)/1.35 var(--display); text-wrap: balance; }
+.web-caption p { grid-area: 1 / 1; visibility: hidden; }
+.web-caption p[data-on="true"] { visibility: visible; }
+.web-caption span { display: block; }
+.web-caption__rule { color: var(--brick); }
+.web-scene__control { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; min-height: 0; padding: 0; }
+.web-scene__control svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.web-robot { --shell: var(--ink); --edge: var(--ink); --eye: var(--surface); --sign: var(--ink); }
+.web-robot__shell { fill: var(--shell); stroke: var(--edge); stroke-width: 3; }
+.web-robot__wire { fill: none; stroke: var(--edge); stroke-width: 3; }
+.web-robot__tip { fill: var(--edge); }
+.web-robot__eye { fill: var(--eye); }
+.web-robot__plate { fill: var(--surface); }
+.web-robot__sign { fill: none; stroke: var(--sign); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.web-robot__initial { fill: var(--sign); font: 800 25px/1 var(--display); text-anchor: middle; dominant-baseline: central; }
+.web-robot--unknown { --shell: var(--surface); --edge: rgb(var(--ink-rgb) / .35); --eye: rgb(var(--ink-rgb) / .35); --sign: rgb(var(--ink-rgb) / .6); }
+.web-robot--unknown .web-robot__shell { stroke-dasharray: 6 5; }
+.web-person { fill: var(--ink); }
+
+/* The lines are 1 long to CSS (pathLength), so a dash of 1 shows all of a line and its offset draws it: a wire from the
+   visitor's end, a hop from the asker's. */
+.web-wire { fill: none; stroke: rgb(var(--ink-rgb) / .3); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; }
+.web-hop, .web-hop__arrow { fill: none; stroke: var(--brick); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.web-hop { stroke-dasharray: 1; }
+.web-miss { fill: none; stroke: rgb(var(--ink-rgb) / .4); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: .1 9; }
+.web-token circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
+.web-token path { fill: none; stroke: var(--ink); stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+.web-token--answer circle { fill: var(--ink); }
+.web-token--answer path { stroke: var(--surface); }
+
+/* What each step adds. 1: the wires. 2: both answers. 3: the line between the sites, and whoever it leads to. 4: with
+   one source, only one answer counts, and the stamp says so. */
+.web-scene[data-step="0"] .web-wire { stroke-dashoffset: -1; opacity: 0; }
+.web-scene:is([data-step="0"], [data-step="1"]) .web-answer { opacity: 0; }
+.web-scene:is([data-step="0"], [data-step="1"], [data-step="2"]) .web-later { stroke-dashoffset: 1; opacity: 0; }
+.web-scene:not([data-step="4"]) .web-stamp { opacity: 0; }
+.web-scene:is([data-step="3"], [data-step="4"]) .web-robot--heard, .web-relation .web-robot--heard { --shell: var(--surface); --eye: var(--ink); }
+.web-scene:is([data-step="3"], [data-step="4"]) .web-robot--source, .web-relation .web-robot--source { --shell: var(--brick); --edge: var(--brick); --sign: var(--brick); }
+.web-scene[data-link="linked"][data-step="4"] .web-answer--repeats circle { fill: var(--surface); stroke: rgb(var(--ink-rgb) / .45); stroke-dasharray: 5 4.4; }
+.web-scene[data-link="linked"][data-step="4"] .web-answer--repeats path { stroke: rgb(var(--ink-rgb) / .4); }
+.web-scene[data-link="linked"][data-step="4"] .web-answer--counts circle { fill: var(--brick); stroke: var(--brick); }
+/* While it plays, each thing waits for the token that brings it. */
+.web-scene[data-still="false"] .web-wire { transition: stroke-dashoffset .6s ease; }
+.web-scene[data-still="false"] .web-answer { transition: opacity .12s linear .76s; }
+.web-scene[data-still="false"] .web-answer :is(circle, path) { transition: fill .3s ease, stroke .3s ease; }
+.web-scene[data-still="false"] .web-later { transition: stroke-dashoffset .5s ease, opacity .25s ease; }
+.web-scene[data-still="false"] .web-hop__arrow { transition: opacity .2s ease .4s; }
+.web-scene[data-still="false"] :is(.web-robot__shell, .web-robot__wire, .web-robot__tip, .web-robot__eye, .web-robot__sign, .web-robot__initial) { transition: fill .35s ease, stroke .35s ease; }
+.web-scene[data-still="false"][data-step="3"] .web-robot--source * { transition-delay: 1s; }
+.web-scene[data-still="false"][data-step="3"] .web-robot--heard * { transition-delay: 1.8s; }
+
+.web-name { position: absolute; left: var(--x); top: var(--y); max-width: 46%; translate: -50% 0; color: var(--ink); font: 700 1.07rem/1.25 var(--display); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.web-name--pick { z-index: 2; display: grid; justify-items: center; width: 46%; overflow: visible; }
+.web-name--pick select { max-width: 100%; min-width: 6.5rem; field-sizing: content; padding: .42rem .5rem .42rem .95rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--surface); font: 700 1rem/1.3 var(--display); text-overflow: ellipsis; transition: background-color 160ms ease; }
+.web-name--pick select:hover { background: var(--paper); }
+.web-name--third { max-width: 38%; color: var(--brick); }
+.web-name--below { max-width: 23%; font-size: .85rem; }
+.web-name--above { max-width: 29%; font-size: .85rem; translate: -50% -100%; }
+.web-stamp { position: absolute; z-index: 2; left: 50%; top: 45.5%; max-width: 34%; padding: .2em .45em .2em .6em; border-width: 5px; background: var(--surface); font-size: clamp(.92rem, 3.5cqi, 1.6rem); line-height: 1.12; letter-spacing: .08em; text-align: center; text-wrap: balance; overflow-wrap: normal; translate: -50% -50%; }
+.web-stamp.decision--go { max-width: max(25cqi, 6.6rem); }
+
+.web-crowd { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); margin-block-start: clamp(2.4rem, 7vh, 4.4rem); }
+.web-crowd h2 { font-size: clamp(1.35rem, 2.1vw, 1.75rem); line-height: 1.25; text-wrap: balance; }
+.web-crowd h2 strong { color: var(--brick); font-size: 1.9em; line-height: 1; letter-spacing: -.03em; }
+.web-crowd__robots { display: flex; flex-wrap: wrap; gap: .62rem .4rem; }
+.web-bot { --tone: rgb(var(--ink-rgb) / .2); position: relative; width: 1.06rem; height: .88rem; border-radius: .3rem; background: radial-gradient(circle at 31% 50%, var(--paper) 1.5px, transparent 1.9px), radial-gradient(circle at 69% 50%, var(--paper) 1.5px, transparent 1.9px), var(--tone); }
+.web-bot::before { content: ""; position: absolute; left: calc(50% - .75px); top: -.26rem; width: 1.5px; height: .28rem; background: var(--tone); }
+.web-bot--asks { --tone: var(--brick); }
+a.web-bot { transition: transform .16s ease; }
+a.web-bot:hover { transform: scale(1.5); }
+
+@container web (width < 52rem) {
+  .web-hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "title" "card" "examples"; row-gap: 1.4rem; }
+  .web-examples { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block-start: 0; }
+  .web-example { flex-direction: column; justify-content: center; gap: .5rem; padding: .7rem .5rem .75rem; text-align: center; }
+  .web-crowd { grid-template-columns: minmax(0, 1fr); }
+}
+@container web (width < 34rem) {
+  .web-example { font-size: .88rem; }
+  .web-relation { width: 3.6rem; }
+  .web-scene__stage { margin-block-end: .45rem; }
+  .web-scene__foot { padding-inline: 1rem .8rem; }
+  .web-name { font-size: .88rem; }
+  .web-name--pick select { padding: .36rem .25rem .36rem .7rem; }
+  .web-stamp { border-width: 4px; }
+}
 
 @media (width < 900px) {
-  .web-hub-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cover { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .cover-card { justify-self: stretch; width: 100%; }
   /* The play controls float over the bottom of the screen here. The room for them goes after the footer, the last
@@ -495,15 +572,6 @@ a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underli
 }
 
 @media (width < 620px) {
-  .web-picks { flex-direction: column; align-items: stretch; gap: .45rem; }
-  .web-pick { flex: none; }
-  .web-picks__and { align-self: center; }
-  .web-chain { flex-direction: column; align-items: center; overflow-x: visible; }
-  .web-node { flex-basis: auto; width: min(100%, 14rem); }
-  .web-hop, .web-gap { display: grid; place-items: center; flex-basis: 3.4rem; width: 3.4rem; margin-block: .2rem; }
-  .web-hop svg { transform: rotate(90deg); }
-  .web-hop--left svg { transform: rotate(90deg) scaleX(-1); }
-  .web-hub-list { grid-template-columns: 1fr; }
   .page-width { width: calc(100% - 1.55rem); }
   .masthead { gap: .25rem .55rem; }
   .masthead__tools { gap: .5rem; }
@@ -526,6 +594,8 @@ a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underli
   /* The court is narrower than 45rem here, so the bench already puts each row label above its row. */
   .bench__judge { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "dots" "stamp"; justify-items: start; padding: .75rem .7rem; }
   .bench__judge select { width: 100%; padding: .35rem 1.35rem .35rem .6rem; font-size: .78rem; }
+  /* So a word like "building" fits half a narrow phone. */
+  .bench--long-verdicts .decision { font-size: clamp(.85rem, 10.4cqi, 1.1rem); }
   .bench__claim { padding: .5rem .75rem .1rem; }
   .cell { padding: .3rem .45rem .45rem; }
   .cell .chip--error { padding-inline: .4rem; }
@@ -535,6 +605,6 @@ a.web-node__name { text-decoration-color: rgb(var(--ink-rgb) / .3); text-underli
 @media (prefers-reduced-motion: reduce) {
   .stamp, .judge-card, .score-dot, .bubble__body, .legend__panel, .missing__arc--gone, .missing__slot { animation: none; }
   .cover-card, .case-card, .graph-arc.is-shown { animation: none; stroke-dashoffset: 0; }
-  .graph-ring, .graph-node, .graph-initial, .graph-arc, .graph-strike, .bubble, .bubble::before, .case-dot, .stage__node, .cell > summary, .case-card, .case-card__go, .button, .segment, .what-if > summary, .legend > summary, .add-judge, .plus-mark, .rule-mark, .untested a, .untested__plus, .portrait__go, .cover__enter, .cover__enter-icon, .web-hub { transition: none; }
-  .case-card:hover, .cover-card:hover, .cover__enter:hover, .cover__enter:hover .cover__enter-icon, .web-hub:hover, .case-card--add:hover .case-card__go, .add-judge:hover .plus-mark, .portrait:hover .portrait__go, .portrait:focus-visible .portrait__go { transform: none; }
+  .graph-ring, .graph-node, .graph-initial, .graph-arc, .graph-strike, .bubble, .bubble::before, .case-dot, .stage__node, .cell > summary, .case-card, .case-card__go, .button, .segment, .what-if > summary, .legend > summary, .add-judge, .plus-mark, .rule-mark, .untested a, .untested__plus, .portrait__go, .cover__enter, .cover__enter-icon, .web-example, a.web-bot { transition: none; }
+  .case-card:hover, .cover-card:hover, .cover__enter:hover, .cover__enter:hover .cover__enter-icon, a.web-bot:hover, .case-card--add:hover .case-card__go, .add-judge:hover .plus-mark, .portrait:hover .portrait__go, .portrait:focus-visible .portrait__go { transform: none; }
 }

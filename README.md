@@ -32,9 +32,9 @@ Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 - **Try a what-if** by withdrawing, removing, or changing the basis of an exhibit and finding where the timeline branches.
 - **Read an appeal and compare judges.** At checkpoints, compare the verdict with the case author's answer. The leaderboard aggregates all base cases and variants.
 - **Ask the clerk** to walk you through any of this, or to weigh reports of your own.
-- **Check two agent sites** on the [Agent web](https://aaaa255.github.io/memory-court/#/web) page: whether one can ask the other, or both can ask a third, according to the network files in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md). Sites that are linked this way may agree because they share one source.
+- **Check two AI sites** on the [Agent web](https://aaaa255.github.io/memory-court/#/web) page. When two sites give you the same answer, a short scene shows whether that is one source or two: can one ask the other, or can both ask a third? It covers every site in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) and goes by the network files they publish, which say whom a site can ask, not whom it asked.
 
-<img src="docs/images/web.png" alt="The Agent web page with Spare Hours and Deadline Desk picked. An arc points from Spare Hours to Deadline Desk, and a stamp says Linked.">
+<img src="docs/images/web.png" alt="The Agent web page. Under the headline Two AIs agree, It may be one source, two robots, Spare Hours and Deadline Desk, have each answered the visitor. A red line shows that Spare Hours can ask Deadline Desk, so one answer is crossed off and a stamp says 1 source. Below stands one small robot for each listed site, red if it can ask another.">
 
 ## Ask the clerk
 
@@ -52,8 +52,14 @@ It cannot check whether a claim is true in the world, search the web, or
 change the case library. New cases and judges still arrive as pull requests.
 
 The clerk uses your own key for an AI provider, such as Otari, OpenRouter,
-Google AI Studio, Groq, OpenAI, or Anthropic. Add it under **⚙ AI model
-settings** in the panel. Your messages, and the case data the clerk reads, go
+Google AI Studio, Groq, OpenAI, or Anthropic, or a model on your own computer,
+such as one in Ollama or LM Studio. Add it under **⚙ AI model settings** in the
+panel. For a provider without a button there, set its address under **Advanced
+settings**; the page can reach the ones that
+[`index.html`](index.html) lists in its security policy. A model on your own
+computer must accept calls from this site: set `OLLAMA_ORIGINS` for Ollama, or
+turn on **Enable CORS** in LM Studio, and allow access if your browser asks.
+Your messages, and the case data the clerk reads, go
 to the provider you choose. The key is saved in this browser for this site. To
 remove it, delete the saved setup in the settings, then close the tab.
 

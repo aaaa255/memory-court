@@ -1,125 +1,95 @@
 import { compareSites, linkText } from "../../agent/shared-source.js";
-import { connection, mostAsked } from "../../agent/web-map.js";
-import { shape } from "../components/evidence-graph.js";
-import { h } from "../dom.js";
+import { connection, examplePairs, listedSites } from "../../agent/web-map.js";
+import { relationMark } from "../components/agent-figures.js";
+import { askScene } from "../components/ask-scene.js";
+import { button, h } from "../dom.js";
+import { textParts } from "../i18n.js";
 import { webHref } from "../router.js";
 
-/* Same source? Two sites from the challenge's directory, and what their network files say about them: whether one
-   can ask the other, or both can ask a third. The picked sites are drawn dark, the site whose answers could reach
-   both in red, any site between them outlined, and an arc points from each site to the one it can ask. Below,
-   the sites that the most others can ask, each a card that opens one of its links. */
+/* Two AIs agree, and it may be one source. The scene plays that out with two real sites from the challenge's
+   directory, by what their network files say. The three examples show the answers it can give, and the names under
+   the robots pick any other two sites. Below, one small robot per listed site, red when it can ask another. */
 
 const FIRST = "spare-hours";
 const SECOND = "deadline-desk";
+// The example that shows the same answer as a link's kind.
+const EXAMPLE = { asks: "asks", mutual: "asks", shared: "shared", none: "none" };
 
-const initial = name => (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
-
-function mark(node, size = "") {
-  return h("span", { class: ("web-mark " + size).trim(), "aria-hidden": "true" }, initial(node.name));
-}
-
-// An arc from one site to the next, its arrow at the site that is asked, or at both when each can ask the other.
-function hop(direction) {
-  const svg = shape("svg", { viewBox: "0 0 72 34", focusable: "false" });
-  svg.append(shape("path", { d: "M6 30Q36 -2 66 30" }), shape("path", { d: "M56.5 27.5L66 30L64 20.5" }));
-  if (direction === "both") svg.append(shape("path", { d: "M15.5 27.5L6 30L8 20.5" }));
-  return h("li", { class: "web-hop web-hop--" + direction, "aria-hidden": "true" }, svg);
-}
-
-function siteName(node) {
-  return node.listed
-    ? h("a", { class: "web-node__name", href: node.page, target: "_blank", rel: "noopener" }, node.name)
-    : h("span", { class: "web-node__name" }, node.name);
-}
-
-// The row of sites from `a` on the left to `b` on the right, and which way each arc between them points.
-function chain(result, a, b) {
-  if (result.kind === "same") return { row: [a], arcs: [], source: null };
-  if (result.kind === "none") return { row: [a, b], arcs: [], source: null };
-  if (result.kind === "mutual") return { row: [a, b], arcs: ["both"], source: null };
-  if (result.kind === "asks") {
-    const source = result.path.at(-1);
-    return result.path[0] === a
-      ? { row: result.path, arcs: result.path.slice(1).map(() => "right"), source }
-      : { row: [...result.path].reverse(), arcs: result.path.slice(1).map(() => "left"), source };
-  }
-  const right = result.right.slice(0, -1).reverse();
-  return {
-    row: [...result.left, ...right],
-    arcs: [...result.left.slice(1).map(() => "right"), ...right.map(() => "left")],
-    source: result.via,
-  };
-}
-
-export function webView(web, route, copy, locale) {
-  const sites = [...web.nodes.values()].filter(node => node.listed)
-    .sort((x, y) => x.label.localeCompare(y.label, locale, { sensitivity: "base" }));
+export function webView(web, route, copy, locale, snapshot) {
+  const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sites = listedSites(web).sort((x, y) => x.label.localeCompare(y.label, locale, { sensitivity: "base" }));
+  const examples = examplePairs(web, FIRST, SECOND);
+  const [first, second] = examples.asks ?? sites.map(site => site.id);
   const known = id => web.nodes.get(id)?.listed;
   // A link that names no site opens with a pair that shows a link. One that names an unknown site leaves that pick open.
-  const start = (id, usual, spare) => known(id) ? id : id ? null : known(usual) ? usual : spare?.id;
-  let a = start(route.a, FIRST, sites[0]);
-  let b = start(route.b, SECOND, sites[1] ?? sites[0]);
+  const start = (id, usual) => (known(id) ? id : id ? null : usual ?? null);
+  let a = start(route.a, first);
+  let b = start(route.b, second);
 
-  const picker = (id, label, value, onPick) => h("div", { class: "web-pick" },
-    h("label", { for: id, class: "sr-only" }, label),
-    h("select", { id, on: { change: event => onPick(event.currentTarget.value) } },
-      !value && h("option", { value: "", selected: true, disabled: true }, copy("webPick")),
-      sites.map(site => h("option", { value: site.id, selected: site.id === value }, site.label))));
-
-  // The sentence stays the same element, so a screen reader reads out each new one.
-  const said = h("p", { class: "web-sentence", "aria-live": "polite" });
-  let drawn = [];
-  const verdict = h("figcaption", { class: "web-verdict" }, said);
-  const figure = h("figure", { class: "web-link" }, verdict);
-  function draw() {
-    for (const node of drawn) node.remove();
-    drawn = [];
-    if (!a || !b) {
-      said.textContent = copy("webUnknown");
-      return;
-    }
-    const result = connection(web, a, b);
-    const { row, arcs, source } = chain(result, a, b);
-    const linked = arcs.length > 0;
-    const items = [];
-    row.forEach((id, index) => {
-      const node = web.nodes.get(id);
-      const kind = id === source ? "source" : id === a || id === b ? "picked" : "between";
-      items.push(h("li", { class: "web-node web-node--" + kind }, mark(node), siteName(node)));
-      if (index < arcs.length) items.push(hop(arcs[index]));
-      else if (index < row.length - 1) items.push(h("li", { class: "web-gap", "aria-hidden": "true" }));
-    });
-    const chained = h("ol", { class: "web-chain" }, items);
-    const stamp = h("strong", { class: "decision web-stamp " + (linked ? "decision--hold" : "decision--go") },
-      copy(linked ? "webLinked" : result.kind === "same" ? "webSameStamp" : "webNoLink"),
-      h("span", { class: "web-stamp__date" }, web.read));
-    figure.prepend(chained);
-    verdict.prepend(stamp);
-    drawn = [chained, stamp];
-    said.textContent = linkText(web, result, copy);
+  function picker(id, label, onPick) {
+    const none = h("option", { value: "", disabled: true }, copy("webPick"));
+    const options = sites.map(site => h("option", { value: site.id }, site.label));
+    const select = h("select", { id, on: { change: event => onPick(event.currentTarget.value) } }, none, options);
+    return {
+      element: [h("label", { for: id, class: "sr-only" }, label), select],
+      // The site picked on the other side cannot be picked here too.
+      show(value, other) {
+        none.hidden = Boolean(value);
+        for (const option of [none, ...options]) {
+          const own = option.getAttribute("value");
+          option.selected = own === (value ?? "");
+          if (option !== none) option.disabled = own === other;
+        }
+      },
+    };
   }
-  function pick(first, second) {
-    a = first;
-    b = second;
+  const left = picker("web-first", copy("webFirst"), value => pick(value, b));
+  const right = picker("web-second", copy("webSecond"), value => pick(a, value));
+  const scene = askScene({ copy, motion, pickers: [left.element, right.element] });
+
+  // What the scene ends on, said once for each pair. A screen reader hears this and not the steps on the way.
+  const said = h("p", { class: "sr-only web-sentence", "aria-live": "polite" });
+  const choices = Object.entries(examples).map(([kind, pair]) => ({
+    kind,
+    element: button([relationMark(kind), h("span", {}, copy("webKind." + kind))], () => pick(...pair), { class: "web-example" }),
+  }));
+
+  function draw(options) {
+    const link = a && b && a !== b ? connection(web, a, b) : null;
+    const finding = link ? linkText(web, link, copy) : copy(a && b ? "webSame" : "webUnknown");
+    const linked = link && link.kind !== "none";
+    left.show(a, b);
+    right.show(b, a);
+    for (const { kind, element } of choices) element.setAttribute("aria-pressed", String(kind === EXAMPLE[link?.kind]));
+    said.textContent = linked ? finding + " " + copy("webRule") : finding;
+    scene.set({
+      sites: [a, b].map(id => web.nodes.get(id)), nodes: web.nodes, link,
+      captions: link ? [
+        [copy("webStepAsk")], [copy("webStepAgree")], [finding],
+        linked ? [h("span", {}, finding), h("span", { class: "web-caption__rule" }, copy("webRule"))] : [finding],
+      ] : [[finding]],
+      stamp: link && copy(linked ? "webStampOne" : "webStampNone"),
+    }, options);
+  }
+  function pick(next, other) {
+    a = next;
+    b = other;
     if (a && b) history.replaceState(null, "", webHref(a, b));
-    draw();
+    draw({ quick: true });
   }
-  draw();
+  draw({ still: snapshot?.done });
 
-  const hubs = mostAsked(web, 6).map(({ id, askers }) => {
-    const node = web.nodes.get(id);
-    const callers = web.askedBy.get(id).map(caller => web.nodes.get(caller));
-    return h("li", {},
-      h("a", { class: "web-hub", href: webHref(callers[0].id, id), "aria-label": copy("webHubLabel", { site: node.label, count: askers }) },
-        mark(node, "web-mark--source"),
-        h("span", { class: "web-hub__name" }, node.name),
-        h("span", { class: "web-hub__askers", "aria-hidden": "true" },
-          callers.slice(0, 5).map(caller => mark(caller, "web-mark--small")),
-          askers > 5 && h("span", { class: "web-hub__more" }, "+" + (askers - 5)))));
-  });
+  // One robot per listed site. The red ones can ask another site; a click on one shows whom. The pickers above do the
+  // same for a keyboard or a screen reader, which this picture leaves alone.
+  const asking = sites.filter(site => web.asks.get(site.id).length > 0);
+  const crowd = h("div", { class: "web-crowd__robots", "aria-hidden": "true" }, sites.map(site => {
+    const asked = web.asks.get(site.id).find(known);
+    if (asked) return h("a", { class: "web-bot web-bot--asks", href: webHref(site.id, asked), title: site.label, tabindex: -1 });
+    return h("span", { class: "web-bot" + (asking.includes(site) ? " web-bot--asks" : ""), title: site.label });
+  }));
 
   const help = h("details", { class: "legend web-help" },
-    h("summary", { "aria-label": copy("webHelp") }, "?"),
+    h("summary", { "aria-label": copy("webHelp"), title: copy("webHelp") }, "?"),
     h("div", { class: "legend__panel" },
       h("p", {}, copy("webHelpText")),
       h("p", {}, h("a", { href: web.directory, target: "_blank", rel: "noopener" },
@@ -128,18 +98,16 @@ export function webView(web, route, copy, locale) {
   return {
     // The comparison on screen, for the clerk: the same data it gets from check_shared_source.
     comparison: () => (a && b ? compareSites(web, a, b) : null),
+    // A language switch redraws the page. It does not play the scene again for someone who has seen it.
+    snapshot: () => ({ done: scene.done() }),
+    dispose: scene.dispose,
     element: h("div", { class: "page-width web-page" },
-      h("header", { class: "page-head" },
-        h("h1", {}, copy("webTitle")),
-        h("span", { class: "page-head__count", "aria-hidden": "true", title: copy("webHelpSource", { count: sites.length, date: web.read }) }, sites.length),
-        help),
-      h("div", { class: "web-picks" },
-        picker("web-first", copy("webFirst"), a, value => pick(value, b)),
-        h("span", { class: "web-picks__and", "aria-hidden": "true" }, "&"),
-        picker("web-second", copy("webSecond"), b, value => pick(a, value))),
-      figure,
-      hubs.length > 0 && h("section", { class: "web-hubs", "aria-labelledby": "web-hubs-title" },
-        h("h2", { id: "web-hubs-title" }, copy("webHubs")),
-        h("ol", { class: "web-hub-list" }, hubs))),
+      h("section", { class: "web-hero" },
+        h("h1", {}, copy("webTitle"), " ", h("span", { class: "web-accent" }, copy("webTitleAccent"))),
+        h("div", { class: "web-card" }, help, scene.element, said),
+        h("div", { class: "web-examples" }, choices.map(choice => choice.element))),
+      h("section", { class: "web-crowd" },
+        h("h2", {}, textParts(copy, "webCrowd", { count: h("strong", {}, asking.length), total: sites.length })),
+        crowd)),
   };
 }

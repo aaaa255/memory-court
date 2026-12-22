@@ -11,6 +11,13 @@ export function language(locale) {
   return (key, values) => translate(locale, key, values);
 }
 
+/** A text whose fields may be elements, as a list of texts and elements in the order the language puts them. */
+export function textParts(copy, key, fields) {
+  const names = Object.keys(fields);
+  const marked = copy(key, Object.fromEntries(names.map((name, index) => [name, `\u0000${index}\u0000`])));
+  return marked.split("\u0000").map((part, index) => (index % 2 === 0 ? part : fields[names[Number(part)]]));
+}
+
 export function caseText(caseData, locale) {
   return text => t(text, locale, caseData.defaultLocale);
 }
