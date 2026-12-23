@@ -110,21 +110,26 @@ export function buildWebMap(entries, read) {
 
 const bare = address => address.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
+/** How large a site is drawn on the AI map: larger the more links it has. scripts/place-sites.mjs leaves this much room. */
+export const siteSize = links => 9 + Math.min(9, Math.sqrt(links) * 3);
+
 /**
  * The map ready for questions: each site by id, whom it can ask, and who can ask it. Unlisted networks are named by
- * address. A site's `label` is its name, with its page's address when another site has the same name.
+ * address. A site's `label` is its name, with its page's address when another site has the same name, and `at` is its
+ * place on the drawn map, if it has one.
  */
 export function webIndex(map) {
   const key = site => site.name.normalize("NFKC").toLowerCase();
   const named = new Map();
   for (const site of map.sites) named.set(key(site), (named.get(key(site)) ?? 0) + 1);
+  const places = new Map((map.places ?? []).map(([id, x, y]) => [id, { x, y }]));
   const nodes = new Map();
   for (const site of map.sites) {
     const label = named.get(key(site)) > 1 ? `${site.name} (${bare(site.page)})` : site.name;
-    nodes.set(site.id, { ...site, label, listed: true });
+    nodes.set(site.id, { ...site, label, listed: true, at: places.get(site.id) ?? null });
   }
   for (const other of map.others ?? []) {
-    nodes.set(other.id, { ...other, name: bare(other.network), label: bare(other.network), listed: false });
+    nodes.set(other.id, { ...other, name: bare(other.network), label: bare(other.network), listed: false, at: places.get(other.id) ?? null });
   }
   const asks = new Map([...nodes.keys()].map(id => [id, []]));
   const askedBy = new Map([...nodes.keys()].map(id => [id, []]));

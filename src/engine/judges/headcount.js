@@ -2,7 +2,7 @@ import { STATUS } from "../model.js";
 import { byValue, judgeClaims, makeVerdict, noEvidence, notes } from "./common.js";
 
 export const meta = {
-  name: { en: "The Headcount", zh: "数人头" },
+  name: { en: "Headcount", zh: "数人头" },
   creed: { en: "Two agreeing voices make a fact.", zh: "两个人说法一致，就算事实。" },
   rule: { en: "Drops directly withdrawn exhibits and counts one vote per remaining exhibit. A sole leader needs two votes; a tie is contested and a single vote is unverified.", zh: "去掉直接撤回的证物，剩下的每条算一票。领先者至少两票才认定，平票有争议，单票未证实。" },
 };

@@ -7,10 +7,18 @@ import { BASES, MAX_REPORTS } from "./weigh.js";
    page's clerk and another site's agent read the same words. Every model call sends them, so keep them short. */
 
 export const CHANGES = Object.freeze(["retract", "remove", "observed", "self", "unstated"]);
-export const PAGES = Object.freeze(["home", "docket", "judges", "web"]);
+export const PAGES = Object.freeze(["home", "count", "docket", "judges", "web", "agents"]);
 
 const object = (properties = {}, required = []) => ({
   type: "object", additionalProperties: false, properties, ...(required.length ? { required } : {}),
+});
+
+const WEIGH = "Count the independent sources behind reports on one question, and show how each of the court's four judges rules on them. Call it when someone describes several reports, such as \"Bo and Cy heard it from Ana; the release calendar says Monday\". If it is unclear how a source knows, use unstated. It counts where reports come from; it cannot tell whether a report is true.";
+
+/** What differs in the page's own weigh_evidence: the source counter also draws the reports. */
+export const WEIGH_ON_PAGE = Object.freeze({
+  effect: "write",
+  description: WEIGH + " On the home and count pages it also draws them in the visitor's source counter, which they can undo, so call it only when the visitor asks for a count.",
 });
 
 /**
@@ -31,7 +39,7 @@ export function toolSpecs(caseIds) {
     {
       name: "get_court_state",
       effect: "read",
-      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, the partner sites' links, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit, or the two agent sites being compared. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
+      description: "Read what the Memory Court page shows now: the page and language, the cases and judges, the partner sites' links, and for an open case the exhibit on screen, both judges' verdicts there, where they first split, any what-ifs and the answer key at this exhibit; or the two agent sites being compared; or what the source counter holds, where example true means the visitor has put in nothing yet. Call it before answering about the page, and again in each turn that needs it: the visitor can also use the page.",
       inputSchema: object(),
     },
     {
@@ -43,7 +51,7 @@ export function toolSpecs(caseIds) {
     {
       name: "weigh_evidence",
       effect: "read",
-      description: "Count the independent sources behind reports on one question, and show how each of the court's four judges rules on them. Call it when someone describes several reports, such as \"Bo and Cy heard it from Ana; the release calendar says Monday\". If it is unclear how a source knows, use unstated. It counts where reports come from; it cannot tell whether a report is true. Changes nothing on the page.",
+      description: WEIGH + " Changes nothing on the page.",
       inputSchema: object({
         question: { type: "string", minLength: 1, maxLength: 200, description: "What the reports answer, such as \"When is the launch?\"" },
         reports: {
@@ -56,6 +64,7 @@ export function toolSpecs(caseIds) {
               description: "How the source knows: record (it is the document or log), observed (saw it firsthand), read (read it in the record named in from), heard (heard it from the source named in from), self (about their own work), unstated (gave no source).",
             },
             from: { type: "string", maxLength: 80, description: "Where it got the answer, named as in that source's own report. Needed for read and heard." },
+            ai: { type: "boolean", description: "True when the source is an AI." },
             interested: { type: "boolean", description: "True when the source gains if the answer is believed." },
             withdrawn: { type: "boolean", description: "True when the source later took it back." },
           }, ["source", "answer", "basis"]),
@@ -105,7 +114,7 @@ export function toolSpecs(caseIds) {
     {
       name: "show_page",
       effect: "write",
-      description: "Show the home page, the docket of cases, the judges' leaderboard or the agent web, which draws the link between two agent sites, or switch the page's language. Call it only when the visitor asks.",
+      description: "Show the home page, the source counter (count), the case replays (docket), the judges' scores (judges), the AI map (web), which draws the link between two agent sites, or how other agents ask this site (agents), or switch the page's language. Call it only when the visitor asks.",
       inputSchema: object({
         page: { type: "string", enum: PAGES, description: "Page to show." }, language,
         site: agentSite("For web: an agent site to compare."), other: agentSite("For web: the site to compare it with."),

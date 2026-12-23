@@ -1,21 +1,26 @@
-import { buildReplay, evidenceLinks, stepView } from "../model.js";
+import { shape } from "../dom.js";
+import { buildReplay, evidenceLinks, isSource, stepView } from "../model.js";
+import { figure } from "./figures.js";
 
-/* A case drawn as one dot per exhibit, left to right in the order the court heard them. A dot is hollow when its
-   author only heard the claim from someone else. An arc above the line joins a report to the source it repeats; a
-   red arc below joins a retraction to what it withdraws. show(step) draws the case as it stood after that exhibit:
-   later dots stay faint, withdrawn ones are struck out, and arcs into them turn red and dashed. The cover card and
-   the docket draw small dots; the replay writes each author's initial in a larger dot, square for a system. */
+/* A case drawn as the people, robots and records that speak in it, left to right in the order the court heard them. The
+   red ones are sources. An arc under the row leads from a report back to the one it repeats, and is red as long as it
+   ends at a source. A black arc leads from a retraction to what it takes back, which is struck out, and the arcs that
+   led there turn grey. show(step) draws the case as it stood after that exhibit; later ones stay faint. */
 
-const NS = "http://www.w3.org/2000/svg";
-const BROKEN = new Set(["retracted", "source-inactive", "superseded"]);
-const TRACE_MS = 650;
-const TRACE_DASH = 16;
+/** How each author of a case is drawn, wherever they speak: one who keeps records as a page, another system as a robot. */
+export function castOf({ actors, exhibits }) {
+  const looks = { person: 0, ai: 0, record: 0 };
+  const keepers = new Set(exhibits.filter(exhibit => exhibit.type === "record").map(exhibit => exhibit.actorId));
+  return new Map(actors.map(({ id, kind }) => {
+    const look = kind === "person" ? "person" : keepers.has(id) ? "record" : "ai";
+    return [id, { kind: look, look: looks[look]++ }];
+  }));
+}
 
-/** SVG elements need their namespace, so they cannot come from h(). */
-export function shape(tag, attributes = {}) {
-  const element = document.createElementNS(NS, tag);
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
-  return element;
+/** The author of one exhibit, in red as long as it is a source. `row` comes from stepView(). */
+export function authorFigure(cast, row) {
+  const { kind, look } = cast.get(row.exhibit.actorId);
+  return figure(kind, { look, role: isSource(row) ? "source" : "heard" });
 }
 
 // Length of the quadratic curve from a to b through control point c, so dashes keep one size on every arc.
@@ -31,140 +36,107 @@ function curveLength(a, c, b) {
   return length;
 }
 
+// A small badge at a figure's shoulder: a question mark for a report without a source, a cross for a retraction.
+function badge(kind, x, y, r) {
+  const node = shape("g", { class: "graph-badge" });
+  node.append(shape("circle", { cx: x, cy: y, r }));
+  if (kind === "retraction") node.append(shape("path", { d: `M${x - r * .36} ${y - r * .36}l${r * .72} ${r * .72}m0 ${-r * .72}l${-r * .72} ${r * .72}` }));
+  else {
+    const mark = shape("text", { x, y, "font-size": (r * 1.5).toFixed(1) });
+    mark.textContent = "?";
+    node.append(mark);
+  }
+  return node;
+}
+
 /**
- * Options: `model` reuses a replay you already built, `end` is the last step drawn (default: every exhibit),
- * `width`, `height` and `base` size the viewBox and place the line of dots, `radius` sizes the dots, `trim` leaves out the
- * dots after `end` and spreads the rest over the whole width, `initial(row)`
- * writes a letter in each dot, `arc` and `dip` cap how far arcs rise above and dip below the line, and `className`
- * is added to the svg. Returns the svg, the step views it was drawn from, the last step, x(index) for each dot,
- * show(step), where step -1 shows nothing heard yet, cite(indexes), which picks out some dots and fades the rest,
- * trace(animate), which picks out the arcs into a withdrawn source at the step shown, and clearTrace(), which stops
- * a light that is still running.
+ * Options: `model` reuses a replay you already built, `end` is the last step drawn (default: every exhibit), and `trim`
+ * leaves out what comes after it. `width` is the drawing's, `size` a figure's width and `reach` the widest step between
+ * two figures. `foot` leaves room for names under the figures, `sag` says how deep the arcs may hang, and `className` is
+ * added to the svg. Returns the svg, the step views it was drawn from, the last step, the `peak`, x(index) for the middle
+ * of each figure, show(step), where step -1 shows nothing heard yet, and cite(indexes), which picks out some figures and
+ * fades the rest.
  */
 export function evidenceGraph(caseData, options = {}) {
-  const {
-    model = buildReplay(caseData), width = 420, height = 96, base = 66, className = "",
-    radius = 6.5, initial, arc = 29, dip = 13, trim = false,
-  } = options;
+  const { model = buildReplay(caseData), width = 420, size = 34, reach = 150, foot = 0, sag = 26, className = "", trim = false } = options;
   const count = caseData.exhibits.length;
   const end = Math.min(options.end ?? count - 1, count - 1);
   const views = Array.from({ length: end + 1 }, (_, step) => stepView(model, step));
-  const pad = Math.max(18, radius + 8);
   const slots = trim ? end + 1 : count;
-  const x = index => pad + index * (width - 2 * pad) / Math.max(1, slots - 1);
-  const svg = shape("svg", { viewBox: "0 0 " + width + " " + height, class: ("graph " + className).trim() });
-  if (end < 0) return { svg, views, end, x, show() {}, cite() {} };
+  const top = size * .16;
+  const base = top + size;
+  const height = base + foot + sag + 9;
+  const step = Math.min(reach, (width - size * 1.3) / Math.max(1, slots - 1));
+  const x = index => width / 2 + (index - (slots - 1) / 2) * step;
+  const svg = shape("svg", { viewBox: `0 0 ${width} ${height}`, class: ("graph " + className).trim(), "aria-hidden": "true", focusable: "false" });
+  if (end < 0) return { svg, views, end, peak: end, x, base, height, show() {}, cite() {} };
 
+  const spotlight = shape("circle", { r: size * .64, cx: 0, cy: base - size * .54, class: "graph-now" });
+  svg.append(spotlight);
   // A later record from the same source can take over a report's arc, so each step has its own arcs. Each distinct
   // arc is drawn once and remembers the steps where it holds.
   const arcs = new Map();
-  views.forEach((view, step) => {
-    for (const { from, to, retraction } of evidenceLinks(model, step, view)) {
+  views.forEach((view, index) => {
+    for (const { from, to, retraction } of evidenceLinks(model, index, view)) {
       const key = from + ">" + to;
       if (!arcs.has(key)) {
-        const span = Math.abs(x(from) - x(to));
-        const lift = retraction ? -Math.min(dip, 6 + span * 0.04) : Math.min(arc, 9 + span * 0.2);
-        const a = [x(from), base];
-        const c = [(x(from) + x(to)) / 2, base - lift * 2];
-        const b = [x(to), base];
+        const y = base + foot + 5;
+        const lift = sag * (.34 + .66 * Math.abs(from - to) / Math.max(1, slots - 1));
+        const [a, c, b] = [[x(from), y], [(x(from) + x(to)) / 2, y + lift * 2], [x(to), y]];
         const path = shape("path", {
-          d: "M" + a.join(" ") + " Q" + c.join(" ") + " " + b.join(" "),
+          d: "M" + a.map(Math.round).join(" ") + " Q" + c.map(Math.round).join(" ") + " " + b.map(Math.round).join(" "),
           class: "graph-arc" + (retraction ? " graph-arc--retraction" : ""),
         });
-        const length = curveLength(a, c, b);
-        path.style.setProperty("--length", length.toFixed(1));
+        path.style.setProperty("--length", curveLength(a, c, b).toFixed(1));
         svg.append(path);
-        arcs.set(key, { path, from, to, retraction, length, steps: new Set() });
+        arcs.set(key, { path, to, retraction, steps: new Set() });
       }
-      arcs.get(key).steps.add(step);
+      arcs.get(key).steps.add(index);
     }
   });
-  const ring = shape("circle", { r: radius + 5.5, cx: 0, cy: base, class: "graph-ring" });
-  svg.append(ring);
+
+  const cast = castOf(caseData);
   const nodes = views[end].rows.slice(0, slots).map(row => {
-    const { exhibit, index, actor } = row;
-    const cx = x(index);
-    const square = initial && actor?.kind === "system";
-    const body = square
-      ? shape("rect", { x: cx - radius, y: base - radius, width: radius * 2, height: radius * 2, rx: radius * 0.42 })
-      : shape("circle", { cx, cy: base, r: radius });
-    let node = body;
-    if (initial) {
-      const letter = shape("text", { x: cx, y: base, class: "graph-initial", "font-size": (radius * 0.82).toFixed(1) });
-      letter.textContent = initial(row);
-      node = shape("g", {});
-      node.append(body, letter);
-    }
-    const reach = radius + 1.5;
-    const strike = shape("line", {
-      x1: cx - reach, y1: base + reach, x2: cx + reach, y2: base - reach, class: "graph-strike",
-    });
-    svg.append(node, strike);
-    const kind = exhibit.type === "retraction" ? " graph-node--retraction"
-      : exhibit.type === "note" ? " graph-node--note"
-        : exhibit.basis?.type === "heard" ? " graph-node--heard" : "";
-    return { node, strike, kind };
+    const { index, label } = row;
+    const { kind, look } = cast.get(row.exhibit.actorId);
+    const body = figure(kind, { look });
+    for (const [name, value] of Object.entries({ x: x(index) - size / 2, y: base - size, width: size, height: size })) body.setAttribute(name, value.toFixed(1));
+    const strike = shape("line", { x1: x(index) - size * .52, y1: base - size * .04, x2: x(index) + size * .52, y2: base - size * .98, class: "graph-strike" });
+    const node = shape("g", {});
+    node.append(body, ...(label === "retraction" || label === "unstated" ? [badge(label, x(index) + size * .38, base - size * .1, size * .19)] : []), strike);
+    svg.append(node);
+    return { node, body, note: label === "note" };
   });
 
   let cited = new Set();
-  let lights = [];
-  const clearTrace = () => {
-    for (const { light, animation } of lights) {
-      animation.cancel();
-      light.remove();
-    }
-    lights = [];
-  };
   const show = step => {
-    clearTrace();
     const view = views[Math.max(0, step)];
-    view.rows.slice(0, nodes.length).forEach((row, index) => {
-      const state = index > step ? "future" : row.fact.state;
-      const { node, strike, kind } = nodes[index];
-      node.setAttribute("class", "graph-node" + kind + (state === "future" ? " is-future"
-        : state === "retracted" ? " is-retracted" : BROKEN.has(state) ? " is-inactive" : "")
+    const sources = view.rows.map(row => row.index <= step && isSource(row));
+    const root = index => model.positions.get(view.rows[index].fact.rootId) ?? index;
+    nodes.forEach(({ node, body, note }, index) => {
+      const state = index > step ? "future" : view.rows[index].fact.state;
+      node.setAttribute("class", "graph-node" + (index === step ? " is-now" : "") + (note ? " is-note" : "")
+        + (state === "future" ? " is-future" : state === "retracted" ? " is-retracted" : state === "active" ? "" : " is-inactive")
         + (cited.has(index) ? " is-cited" : ""));
-      strike.classList.toggle("is-shown", state === "retracted");
+      body.classList.toggle("fig--source", sources[index]);
+      body.classList.toggle("fig--heard", !sources[index]);
     });
-    for (const arc of arcs.values()) {
-      const shown = arc.steps.has(step);
-      arc.path.classList.toggle("is-shown", shown);
-      arc.path.classList.toggle("is-broken", shown && !arc.retraction && BROKEN.has(view.rows[arc.to].fact.state));
-      arc.path.classList.remove("is-traced");
+    for (const { path, to, retraction, steps } of arcs.values()) {
+      const shown = steps.has(step);
+      path.classList.toggle("is-shown", shown);
+      path.classList.toggle("is-broken", shown && !retraction && !sources[root(to)]);
     }
-    ring.style.transform = "translateX(" + x(Math.max(0, step)) + "px)";
-  };
-  // Picks out the arcs into a withdrawn source. With `animate`, a short light also runs along each one toward the
-  // source, starting from the far end of a chain, so a report that only repeats another (Max heard Rin, who cited
-  // the CI run) reaches the source as one line. Returns how long the light takes, 0 when nothing runs.
-  const trace = animate => {
-    clearTrace();
-    const broken = [...arcs.values()].filter(arc => arc.path.classList.contains("is-broken"));
-    for (const arc of broken) arc.path.classList.add("is-traced");
-    if (!animate || broken.length === 0) return 0;
-    const leaving = new Map(broken.map(arc => [arc.from, arc]));
-    const hops = arc => {
-      let count = 0;
-      for (let next = leaving.get(arc.to); next && count < broken.length; next = leaving.get(next.to)) count++;
-      return count;
-    };
-    const deepest = Math.max(...broken.map(hops));
-    for (const arc of broken) {
-      const light = shape("path", { d: arc.path.getAttribute("d"), class: "graph-trace" });
-      light.style.setProperty("stroke-dasharray", TRACE_DASH + " " + arc.length.toFixed(1));
-      svg.insertBefore(light, ring);
-      const animation = light.animate([{ strokeDashoffset: TRACE_DASH }, { strokeDashoffset: -arc.length }], {
-        duration: TRACE_MS, delay: (deepest - hops(arc)) * TRACE_MS, easing: "ease-in", fill: "both",
-      });
-      animation.finished.then(() => light.remove(), () => light.remove());
-      lights.push({ light, animation });
-    }
-    return (deepest + 1) * TRACE_MS;
+    spotlight.style.transform = "translateX(" + x(Math.max(0, step)) + "px)";
   };
   const cite = indexes => {
     cited = new Set(indexes);
     svg.classList.toggle("is-citing", cited.size > 0);
     nodes.forEach(({ node }, index) => node.classList.toggle("is-cited", cited.has(index)));
   };
-  return { svg, views, end, x, show, cite, trace, clearTrace };
+  // The step where the most reports lead to a source that stands: the rumor at its largest.
+  const peak = views.reduce((best, view, step) => {
+    const standing = evidenceLinks(model, step, view).filter(({ to, retraction }) => !retraction && isSource(view.rows[model.positions.get(view.rows[to].fact.rootId) ?? to])).length;
+    return standing > best.standing ? { step, standing } : best;
+  }, { step: end, standing: 0 }).step;
+  return { svg, views, end, peak, x, base, height, show, cite };
 }

@@ -207,8 +207,9 @@ test("the court state lists the cases and judges, and says when the library is s
     { name: "Deadline Desk", link: "https://deadline-desk-agent.pages.dev/" },
     { name: "Spare Hours", link: "https://spare-hours-agent.pages.dev/" },
   ]);
-  // Only the agent web page has two sites to compare, and none are picked while its map loads.
-  assert.ok(!("comparedSites" in state));
+  // Only the AI map has two sites to compare, and none are picked while it loads. Only the count page has the counter.
+  assert.ok(!("comparedSites" in state) && !("sourceCounter" in state));
+  assert.deepEqual(courtState({ cases, page: "count", locale: "en", counter: { example: true } }).sourceCounter, { example: true });
   assert.equal(courtState({ cases, page: "web", locale: "en" }).comparedSites, null);
   assert.deepEqual(courtState({ cases, page: "web", locale: "en", comparison: { linked: true } }).comparedSites, { linked: true });
 });
@@ -313,6 +314,10 @@ test("the page's actions wrap App.page, local to this page", async () => {
     assert.deepEqual(await definition.execute({ probe: index }), { ok: true });
     assert.deepEqual(calls.at(-1), [methods[index], { probe: index }]);
   }
+  // The page's own weighing draws in the counter, so unlike the one other sites get, it is a change.
+  const weigh = registered.find(item => item.name === "weigh_evidence");
+  assert.equal(weigh.effect, "write");
+  assert.ok(!weigh.description.includes("Changes nothing"));
   const open = registered.find(item => item.name === "open_case");
   assert.deepEqual(open.inputSchema.properties.caseId.enum, ["release-fork"]);
 });

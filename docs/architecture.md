@@ -17,10 +17,20 @@
 | [Page actions](../site-actions.js) | Registers the clerk's tools as calls to the page's `App.page` methods. |
 | [Clerk reads and checks](../src/agent/court.js) | What each clerk tool reads, and the checks a change passes before the page moves. |
 | [Source weighing](../src/agent/weigh.js) | Turns reports a visitor describes into a one-question case for the judges. |
+| [Chat reader](../src/agent/talk.js) | Reads who says what, and who told them, out of a line or a pasted chat. It goes by rules, without an AI. |
+| [Claims and voices](../src/agent/counter.js) | What the counter holds: counts its voices with the source weighing, and turns weighed reports into voices. |
+| [Home page's box](../src/ui/components/hear-box.js) | Takes what the visitor heard, seats whoever speaks in it behind the box, and counts as they type. |
+| [Counter](../src/ui/components/source-counter.js) | Draws the Count page's counter and takes the visitor's changes. |
+| [For agents](../src/ui/views/agents.js) | Plays what another site's agent can ask here, with the answers it gets. |
+| [Figures](../src/ui/components/figures.js) | The people, robots, records and judges every page is drawn with. A red one is a source. |
+| [Evidence graph](../src/ui/components/evidence-graph.js) | Draws a replay's reports as figures in a row, and who relies on whom as lines under them. |
 | [Shared-source check](../src/agent/shared-source.js) | Finds two agent sites by name or web address, and says whether they can share a source. |
 | [Bridge actions](../bridge/bridge-actions.js) | The three reads other agent sites may call. |
-| [Agent web map](../src/agent/web-map.js) | Turns the challenge directory's network files into who can ask whom, and finds the link between two sites. |
-| [Map refresh](../scripts/map-agent-web.mjs) | Fetches each listed network file and writes `data/agent-web.json`, which the Agent web page reads. |
+| [AI map](../src/agent/web-map.js) | Turns the challenge directory's network files into who can ask whom, and finds the link between two sites. |
+| [Map picture](../src/ui/components/site-map.js) | Draws every listed site on the AI map, and moves in on the two sites the visitor compares. |
+| [Map refresh](../scripts/map-agent-web.mjs) | Fetches each listed network file and writes `data/agent-web.json`, which the AI map reads. |
+| [Map places](../scripts/place-sites.mjs) | Gives each site its place on the map, so that sites which can ask each other stand together. |
+| [Docs drawings](../scripts/draw-pictograms.mjs) | Draws the docs' pictures and the browser tab's icon from the page's own figures. |
 | [Assistant runtime](../runtime/README.md) | The agentify-website browser runtime, copied unchanged. Apache-2.0. |
 
 ## Data flow
@@ -33,13 +43,29 @@ flowchart TD
     prefix -->|"run(judge)"| verdicts["step-by-step verdicts"]
     valid -->|checkpoints| score["score()"]
     verdicts --> score
-    score --> appeals["appeals and leaderboard"]
+    score --> appeals["appeals and scores"]
     verdicts --> model["browser view model"]
-    model --> page["evidence graph, bench, stamps, and citations"]
+    model --> page["evidence graph, bench, stamps, and appeals"]
 ```
 
 A what-if edit uses `fork()` to create a new case and sends it through the
 same replay pipeline. An authored variant has its own checkable answers.
+
+## From a chat to a count
+
+`claimsFromTalk()` reads what a visitor puts in the home page's box: who speaks,
+how each of them knows, and who says the opposite. It goes by rules, so it is
+instant and needs no key, and it leaves open what it cannot tell. **Look closer**
+hands the voices to the counter on the Count page, where the visitor fills in what
+is open, corrects the rest, or lists everybody by hand. Both hand the voices to
+`weighEvidence()`, the function behind the clerk's and other agent
+sites' `weigh_evidence`, so a count is the same wherever it is asked for. A voice
+that has not said how it knows may only repeat another, so the count is then an
+upper limit. Everything stays in the page's memory until the tab is closed or
+reloaded.
+
+The box is not the clerk's chat. Its field is named `search`, so that software which
+looks for a page's chat, such as the challenge's conformance check, passes it by.
 
 ## The court clerk
 
@@ -61,13 +87,22 @@ flowchart LR
 
 The clerk is an optional assistant in a side panel. `main.js` loads
 [site.js](../site.js) the first time a visitor opens the panel, so the runtime
-costs nothing until then.
+costs nothing until then. The runtime fills the panel's parts, and
+[clerk-panel.js](../src/ui/components/clerk-panel.js) puts them in order: the key
+first while there is none, the chat after that.
+
+The picture on top of the panel shows who may talk to whom: the visitor, the
+clerk, and the two sites it can ask. [clerk-scene.js](../src/ui/components/clerk-scene.js)
+reads the runtime's trace, so a line moves while a call runs. When one site
+answers from the other, the picture draws that too, and counts one source.
 
 The network has two agents. `court_clerk` talks to the visitor, reads the court
 and changes the page. It hands any reports a visitor describes to
 `source_counter`, the only agent with `weigh_evidence`. The counter cannot see
 the chat: it gets only the clerk's request, and its answer goes back to the
-clerk. Its two tools only read, so it can never change the page.
+clerk. It has two tools. One reads the page, and the other weighs reports. On the
+home and Count pages the weighing also draws the reports in the counter, which the
+visitor can undo. The counter agent can change nothing else.
 
 The agents' tools are page actions that call `App.page`, the same functions
 behind the page's own controls:
@@ -82,8 +117,8 @@ behind the page's own controls:
 - `weigh_evidence` turns the reports a visitor describes into a one-question
   case and runs the four judges on it, so its answer comes from the same engine
   as every replay.
-- `check_shared_source` answers from the map behind the Agent web page, so the
-  clerk, another site's agent and a visitor all get the same link. When the map
+- `check_shared_source` answers from the data behind the AI map, so the clerk,
+  another site's agent and a visitor all get the same link. When the map
   shows no link, it also names the nearby network files nobody could read.
 
 The clerk can also ask two other agent sites, Deadline Desk and Spare Hours,
@@ -102,6 +137,9 @@ the clerk declines.
 - Zero dependencies and no build step. Browser and Node.js import the same
   engine modules. The assistant runtime is a copied folder, and only a change
   to the clerk's network needs its build script.
+- With no build step, the page is about 60 small modules. `index.html` preloads
+  them, so that a browser asks for all of them at once instead of finding them
+  one import after another. A test names any line that is missing.
 - Engine functions are pure. Local file access stays in `scripts/`.
 - Judges receive public data only. Their input for each step contains no
   later exhibits, checkpoint answers, variants, or hidden truth.

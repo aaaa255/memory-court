@@ -120,6 +120,8 @@ test("the hash route round-trips options and unknown values quietly fall back", 
   assert.equal(parseRoute("#/case/%improper").page, "not-found");
   assert.equal(parseRoute("#/docket").page, "docket");
   assert.equal(parseRoute("#/judges").page, "judges");
+  assert.equal(parseRoute("#/count").page, "count");
+  assert.equal(parseRoute("#/agents").page, "agents");
   assert.equal(parseRoute("").page, "home");
 });
 

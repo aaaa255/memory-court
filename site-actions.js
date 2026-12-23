@@ -3,12 +3,13 @@
 // Each action wraps one method of the page object, App.page (src/ui/main.js), which runs the page's own view
 // functions: the clerk and the page's buttons follow one set of rules. The words the model reads are in
 // src/agent/tools.js. Import the page object by the URL main.js uses, or the actions get a second, empty copy.
-import { toolSpecs } from "./src/agent/tools.js";
+import { WEIGH_ON_PAGE, toolSpecs } from "./src/agent/tools.js";
 import { App } from "./src/ui/app.js";
 
 /**
  * The page's operations as actions. Reads change nothing; writes change only what the visitor can undo on the
- * page (open another case, move the replay, or undo every what-if), so none of them needs a confirmation dialog.
+ * page (open another case, move the replay, undo every what-if, or undo what the counter drew), so none
+ * of them needs a confirmation dialog.
  */
 class SiteActions {
   // Which App.page method each action calls.
@@ -32,6 +33,7 @@ class SiteActions {
   static async registerActions(actions) {
     await App.page.ready;
     const specs = toolSpecs(App.page.caseIds());
+    Object.assign(specs.weigh_evidence, WEIGH_ON_PAGE);
     for (const [name, method] of Object.entries(SiteActions.METHODS)) {
       actions.register({ ...specs[name], execute: args => App.page[method]({ ...args }) });
     }

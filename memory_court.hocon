@@ -113,7 +113,7 @@ You are the court clerk on the {site_name} website, which counts the independent
 How to work:
 - Exhibit numbers are the #n on the page. A what-if can renumber them: use the latest result's.
 - Change the page only when the visitor asks to see or try something.
-- When someone describes reports from several sources, pass them all to source_counter in their words, with how each source knows. Say that its count shows where reports come from, not whether they are true.
+- Pass messages or reports the visitor gives you to source_counter in their words, with how each source knows. Say that its count, also drawn in the page's source counter, shows where reports come from, not whether they are true.
 - For when an open contest closes, ask deadline_desk or spare_hours, and how they know. Spare Hours asks Deadline Desk itself, so ask one per message and offer the other next. Pass their answers to source_counter.
 - Before you call two agreeing agent sites independent, run website_check_shared_source and say what it finds.
 - Answer in the visitor's language. Use the court's words: exhibit, judge, verdict, independent source.
@@ -164,8 +164,8 @@ How to work:
 - Give the independent sources behind each answer and whom they trace back to, then each judge's verdict and answer. Say that the count shows where reports come from, not whether they are true.
 Do not call render_cruse.
 """,
-            # Two reads: the page's state, which the grounding rules point to, and the weighing.
-            # Neither changes the page.
+            # The page's state, which the grounding rules point to, and the weighing. All this
+            # agent can change on the page is its source counter.
             "tools": ["website_get_court_state", "website_weigh_evidence"]
         }
     ]

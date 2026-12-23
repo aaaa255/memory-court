@@ -2,7 +2,7 @@ import { GRADE, STATUS } from "../model.js";
 import { byValue, judgeClaims, makeVerdict, noEvidence, notes } from "./common.js";
 
 export const meta = {
-  name: { en: "The Provenance", zh: "溯源" },
+  name: { en: "Provenance", zh: "溯源" },
   creed: { en: "Follows every claim back to its source.", zh: "每条说法都追到源头。" },
   rule: { en: "Follows dependencies and discards inactive evidence. The strongest active evidence determines whether a value is established, contested, or unverified.", zh: "追溯依赖，排除失效证物，再用最高等级的有效证物判定已认定、有争议或未证实。" },
 };

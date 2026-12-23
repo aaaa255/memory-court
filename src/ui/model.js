@@ -1,5 +1,5 @@
 import {
-  dependents, diverge, exhibitStates, judges, materializeVariant, run, score,
+  dependents, diverge, exhibitStates, GRADE, judges, materializeVariant, run, score,
 } from "../engine/index.js";
 import { locales } from "./locales/index.js";
 
@@ -78,6 +78,11 @@ export function stepView(model, step) {
   const result = id => model.replays.get(id).steps[step] ?? null;
   const checkpoints = id => model.scores.get(id).checkpoints.filter(item => item.exhibitId === current?.id);
   return { current, rows, left: result(model.left), right: result(model.right), checkpoints };
+}
+
+/** Whether an exhibit is a source that still stands: a record or an eyewitness, and not a repeat of another exhibit. */
+export function isSource({ exhibit, fact }) {
+  return fact.state === "active" && fact.rootId === exhibit.id && fact.grade !== GRADE.CLAIM;
 }
 
 /**

@@ -15,8 +15,8 @@ const GRADES = { [GRADE.RECORD]: "record", [GRADE.WITNESS]: "firsthand", [GRADE.
 
 const clean = value => String(value ?? "").trim().replace(/\s+/g, " ");
 const same = value => clean(value).normalize("NFKC").toLowerCase();
-// "The rules" and "rules" are one source.
-const nameKey = value => same(value).replace(/^the (?=\S)/, "");
+/** What two spellings of one name share: "The rules" and "rules" are one source. */
+export const nameKey = value => same(value).replace(/^the (?=\S)/, "");
 const refuse = (reason, field) => ({ ok: false, reason, field });
 
 /** The reports as items, each with its source and answer as they were first written, or the reason to refuse them. */

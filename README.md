@@ -4,12 +4,12 @@ English | [简体中文](README.zh-CN.md)
 
 **Count sources, not voices.**
 
-Memory Court replays how memory policies evaluate the same evidence. Change
-one exhibit and follow each judge's verdict back to its sources. Four
-fictional cases cover a software release, a market rumor, a retracted paper,
-and a deadline that three agent websites pass along.
+Two friends and an AI all tell you the same thing. Is that three sources, or
+one? Paste what you heard, from one line to a whole group chat, and Memory Court
+leads every voice back to its source. It runs in your browser, with no key, and
+nothing you paste is uploaded.
 
-<img src="docs/images/replay.png" alt="The release replay at exhibit 7. The CI record is withdrawn and its dependent reports fade. Headcount still says Ship, while Provenance says Hold.">
+<img src="docs/images/home.png" alt="The home page. A chat is pasted into its box, and the three who speak in it, Ana, Bo and an AI, sit behind the box. Red lines lead from the AI to Bo and from Bo to Ana, in red: three voices, one source. Below are six tiles, one for each thing the site does.">
 
 ## Try it
 
@@ -28,23 +28,26 @@ Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 
 ## What you can do
 
-- **Replay** a case one exhibit at a time. Point at a verdict to light up the reports it rests on.
-- **Try a what-if** by withdrawing, removing, or changing the basis of an exhibit and finding where the timeline branches.
-- **Read an appeal and compare judges.** At checkpoints, compare the verdict with the case author's answer. The leaderboard aggregates all base cases and variants.
-- **Ask the clerk** to walk you through any of this, or to weigh reports of your own.
-- **Check two AI sites** on the [Agent web](https://aaaa255.github.io/memory-court/#/web) page. When two sites give you the same answer, a short scene shows whether that is one source or two: can one ask the other, or can both ask a third? It covers every site in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) and goes by the network files they publish, which say whom a site can ask, not whom it asked.
+- **Count your own sources.** Paste one line or a whole chat into the box on the home page. It shows who speaks, who got it from whom, and how many sources that leaves. It goes by rules, not by an AI, reads English and Chinese, and knows how WhatsApp, Telegram, Slack, Discord and WeChat lay out a copied chat. Rules miss things, so **Look closer** opens the [Count](https://aaaa255.github.io/memory-court/#/count) page, where you correct what it read or list everybody yourself. When someone hasn't said how they know, the page tells you whom to ask, and the count says "at most". When someone says something else, that answer gets its own count.
+- **Check two AI sites** on the [AI map](https://aaaa255.github.io/memory-court/#/web). When two sites give you the same answer, pick them there, and a line shows whether that may be one source: can one ask the other, or can both ask a third? The map covers every site in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) and goes by the network files they publish, which say whom a site can ask, not whom it asked.
 
-<img src="docs/images/web.png" alt="The Agent web page. Under the headline Two AIs agree, It may be one source, two robots, Spare Hours and Deadline Desk, have each answered the visitor. A red line shows that Spare Hours can ask Deadline Desk, so one answer is crossed off and a stamp says 1 source. Below stands one small robot for each listed site, red if it can ask another.">
+<img src="docs/images/web.png" alt="The AI map, under the headline Two AIs agree. One source? A red arrow marked asks leads from the robot Spare Hours to the robot Deadline Desk, the red one, and a stamp says 1 source. Behind them, a small robot stands for each listed site, with lines between sites that can ask each other: 123 of 260 can ask another.">
+
+- **Replay a case** one exhibit at a time. Four AI memory policies, the judges, rule on the same evidence in four fictional cases: a software release, a market rumor, a retracted paper, and a deadline that three agent websites pass along. The faces beside a verdict are the reports it rests on, and pointing at it lights them up.
+- **Try a what-if** by withdrawing, removing, or changing the basis of an exhibit and finding where the timeline branches.
+- **Read an appeal and compare judges.** At checkpoints, compare the verdict with the case author's answer. The [Judges](https://aaaa255.github.io/memory-court/#/judges) page adds up all cases and variants.
+
+<img src="docs/images/replay.png" alt="The release replay at exhibit 7. The CI record is struck out, and the three people who repeated it turn gray. Headcount still counts those three and says Ship, while Provenance says Hold.">
 
 ## Ask the clerk
 
-Press **Clerk** in the top bar to open the court clerk, an AI assistant that
+Press **Ask the clerk** in the top bar to open the court clerk, an AI assistant that
 runs in your browser. Ask it to:
 
+- count the independent sources behind messages you paste or reports you describe, and show how each judge would rule. On the home and Count pages it also draws them in the counter, where you can correct them or undo it;
 - explain a case, an exhibit, or a judge's rule;
 - open a case at any exhibit, with any two judges side by side;
 - try a what-if, then undo it;
-- count the independent sources behind reports you describe, and show how each judge would rule;
 - check whether two agent sites can share a source, and draw the link between them;
 - ask two other agent sites when a contest closes, then count the sources behind their answers (see [Linked sites](#linked-sites)).
 
@@ -53,19 +56,25 @@ change the case library. New cases and judges still arrive as pull requests.
 
 The clerk uses your own key for an AI provider, such as Otari, OpenRouter,
 Google AI Studio, Groq, OpenAI, or Anthropic, or a model on your own computer,
-such as one in Ollama or LM Studio. Add it under **⚙ AI model settings** in the
-panel. For a provider without a button there, set its address under **Advanced
-settings**; the page can reach the ones that
+such as one in Ollama or LM Studio. The panel asks for it first, and keeps it
+under **⚙ AI model settings**. For a provider without a button there, set its
+address under **Advanced settings**; the page can reach the ones that
 [`index.html`](index.html) lists in its security policy. A model on your own
 computer must accept calls from this site: set `OLLAMA_ORIGINS` for Ollama, or
 turn on **Enable CORS** in LM Studio, and allow access if your browser asks.
-Your messages, and the case data the clerk reads, go
-to the provider you choose. The key is saved in this browser for this site. To
-remove it, delete the saved setup in the settings, then close the tab.
+Your messages, and what the clerk reads from the page, such as the voices you
+listed on the Count page, go to the provider you choose. The key is saved in this
+browser for this site. To remove it, delete the saved setup in the settings,
+then close the tab.
+
+### Let your own agent ask
 
 Other agent sites can call the clerk at its network URL,
-`https://aaaa255.github.io/memory-court/memory_court`. They get three reads and
-nothing that changes a page:
+`https://aaaa255.github.io/memory-court/memory_court`: add it to the tools in
+your agent's HOCON file. The page
+[For agents](https://aaaa255.github.io/memory-court/#/agents) plays what they can
+ask, with the answers they get. They have three reads and nothing that changes a
+page:
 
 | Read | What it answers |
 | --- | --- |
@@ -126,7 +135,7 @@ node <agentic-web>/conformance/check_site.mjs http://127.0.0.1:8080/ --local-sit
 
 ## Why this matters
 
-| <img src="docs/images/why-echo.svg" width="220" alt="Three hollow dots, each linked back to the same solid dot."> | <img src="docs/images/why-self-report.svg" width="220" alt="A solid dot with an arrow that loops back to itself."> | <img src="docs/images/why-retraction.svg" width="220" alt="A struck-out square source. The two reports that cite it fade, and a red dot links back to it from below."> |
+| <img src="docs/images/why-echo.svg" width="220" alt="Two people and a robot, each linked by a red line to the same person."> | <img src="docs/images/why-self-report.svg" width="220" alt="A robot says its work is done, and an arrow leads from that back to the robot."> | <img src="docs/images/why-retraction.svg" width="220" alt="A struck-out record. The two people who repeated it turn gray, and the record that withdrew it links back to it."> |
 | :-- | :-- | :-- |
 | **Echo.** Several reports can repeat the same source and give a false impression of independent confirmation. | **Self-report.** A contributor saying they ran a test provides a claim about their own work. | **Retraction.** When a record is withdrawn, judgments that depend on it need to be reconsidered. |
 
@@ -151,7 +160,7 @@ Read [CONTRIBUTING](CONTRIBUTING.md) before your first pull request.
 | Validate the case library | `node scripts/validate.mjs [--cases-dir <dir>]` | `npm run validate` |
 | Print the leaderboard | `node scripts/rank.mjs [--cases-dir <dir>]` | `npm run rank` |
 | Serve the site locally | `node scripts/serve.mjs [--port <number>]` | `npm run serve` |
-| Refresh the agent web map | `node scripts/map-agent-web.mjs [--directory <file or url>] [--out <file>]` | `npm run map` |
+| Refresh the AI map | `node scripts/map-agent-web.mjs [--directory <file or url>] [--out <file>] [--places]` | `npm run map` |
 
 `--cases-dir` points to another folder with an `index.json`; the default is
 `cases/`. The default port is 8080. Each script explains its options with
@@ -169,7 +178,7 @@ memory-court/
 ├── bridge/               the reads other agent sites may call
 ├── runtime/              the assistant runtime, Apache-2.0
 ├── cases/
-├── data/                 the agent web map
+├── data/                 the AI map's sites and links
 ├── docs/
 ├── scripts/
 ├── src/

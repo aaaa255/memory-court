@@ -1,5 +1,5 @@
 import { ERROR_LABEL } from "../../engine/index.js";
-import { shape } from "./evidence-graph.js";
+import { shape } from "../dom.js";
 
 /* One small drawing for each kind of misjudgment. Most use the evidence graph's own marks: a filled dot for a report
    the court can trust, a hollow dot for one heard from someone else, an arc for "repeats", a slash for "withdrawn"
@@ -55,95 +55,9 @@ export const DRAWINGS = {
   ],
 };
 
-/* What each built-in judge goes by, drawn on a wider canvas: a row of reports with a ring around the one or ones it
-   trusts. A judge without a drawing is shown by its name alone. */
-export const JUDGE_MARKS = {
-  // The last report.
-  gullible: [
-    ["circle", { cx: 4, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 13, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 25, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 25, cy: 7, r: 5.4 }],
-  ],
-  // The last report that was not taken back.
-  latest: [
-    ["circle", { cx: 4, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 15, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 15, cy: 7, r: 5.4 }],
-    ["circle", { cx: 27, cy: 7, r: 2.4, class: "pictogram__hollow" }],
-    ["path", { d: "M24 10L30 4", class: "pictogram__strike" }],
-  ],
-  // Two reports that agree.
-  headcount: [
-    ["rect", { x: 6.4, y: 1.8, width: 19.2, height: 10.4, rx: 5.2 }],
-    ["circle", { cx: 12.4, cy: 7, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 19.6, cy: 7, r: 2.2, class: "pictogram__solid" }],
-  ],
-  // The source that the reports lead back to.
-  provenance: [
-    ["path", { d: "M17 5Q14 1.2 10.1 3.7M28 5Q20-3.6 10.4 3.2" }],
-    ["circle", { cx: 17, cy: 7.2, r: 2.2, class: "pictogram__hollow" }],
-    ["circle", { cx: 28, cy: 7.2, r: 2.2, class: "pictogram__hollow" }],
-    ["circle", { cx: 6, cy: 7.2, r: 2.2, class: "pictogram__solid" }],
-    ["circle", { cx: 6, cy: 7.2, r: 5.4 }],
-  ],
-};
-
-/* What the what-if menu does to a report, how a report's author can know it, and the court clerk who answers
-   questions. */
-export const MARKS = {
-  // The clerk: a speech bubble with three dots.
-  clerk: [
-    ["path", { d: "M6 1.6H18Q20.4 1.6 20.4 4V7.8Q20.4 10.2 18 10.2H11.4L7.6 13V10.2H6Q3.6 10.2 3.6 7.8V4Q3.6 1.6 6 1.6Z" }],
-    ["circle", { cx: 8.4, cy: 5.9, r: 1, class: "pictogram__solid" }],
-    ["circle", { cx: 12, cy: 5.9, r: 1, class: "pictogram__solid" }],
-    ["circle", { cx: 15.6, cy: 5.9, r: 1, class: "pictogram__solid" }],
-  ],
-  // Withdraw the report.
-  "edit.retract": [
-    ["circle", { cx: 12, cy: 7, r: 3.4, class: "pictogram__hollow" }],
-    ["path", { d: "M7.8 11.2L16.2 2.8", class: "pictogram__strike" }],
-  ],
-  // Take the report out of the record, leaving an empty place.
-  "edit.remove": [
-    ["circle", { cx: 12, cy: 7, r: 3.4, class: "pictogram__dashed" }],
-  ],
-  // Change how its author knows: half filled, half hollow.
-  "edit.basis": [
-    ["circle", { cx: 12, cy: 7, r: 3.6 }],
-    ["path", { d: "M12 3.4A3.6 3.6 0 0 0 12 10.6Z", class: "pictogram__solid" }],
-  ],
-  "basis.observed": [
-    ["circle", { cx: 12, cy: 7, r: 3.4, class: "pictogram__solid" }],
-  ],
-  "basis.self": DRAWINGS[ERROR_LABEL.SELF],
-  "basis.unstated": [
-    ["circle", { cx: 8, cy: 8, r: 2.8, class: "pictogram__solid" }],
-    ["path", { d: "M14 4.6Q14.4 2.2 16.8 2.2Q19.4 2.2 19.4 4.6Q19.4 6.4 17.2 7.2Q16.6 7.5 16.6 8.6" }],
-    ["circle", { cx: 16.6, cy: 11.6, r: 1, class: "pictogram__solid" }],
-  ],
-};
-
-function build(shapes, width = 24) {
-  const svg = shape("svg", {
-    viewBox: "0 0 " + width + " 14", class: "pictogram" + (width > 24 ? " pictogram--wide" : ""),
-    "aria-hidden": "true", focusable: "false",
-  });
-  for (const [tag, attributes] of shapes) svg.append(shape(tag, attributes));
-  return svg;
-}
-
 /** The drawing for an error label, as an svg element that screen readers skip; the text next to it names it. */
 export function pictogram(label) {
-  return build(DRAWINGS[label] ?? DRAWINGS[ERROR_LABEL.OTHER]);
-}
-
-/** The drawing of what a judge goes by, or null for a judge without one. */
-export function judgeMark(judgeId) {
-  return Object.hasOwn(JUDGE_MARKS, judgeId) ? build(JUDGE_MARKS[judgeId], 32) : null;
-}
-
-/** One of the other drawings, such as "edit.retract" or "basis.self". */
-export function drawing(name) {
-  return build(MARKS[name]);
+  const svg = shape("svg", { viewBox: "0 0 24 14", class: "pictogram", "aria-hidden": "true", focusable: "false" });
+  for (const [tag, attributes] of DRAWINGS[label] ?? DRAWINGS[ERROR_LABEL.OTHER]) svg.append(shape(tag, attributes));
+  return svg;
 }

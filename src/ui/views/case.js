@@ -2,6 +2,7 @@ import { fork, judgeInfo, t } from "../../engine/index.js";
 import { bench as benchView } from "../components/bench.js";
 import { legend } from "../components/legend.js";
 import { stage as stageView } from "../components/stage.js";
+import { icon } from "../components/icons.js";
 import { button, h } from "../dom.js";
 import { caseText, countText, translate, verdictText } from "../i18n.js";
 import { buildReplay, exhibitNumber, replayOptions, stepView, timeline, whatIfEdits } from "../model.js";
@@ -15,9 +16,10 @@ function retainedStep(previous, current, step) {
   return current.exhibits.length ? 0 : -1;
 }
 
-/* The replay page: the stage (the case's evidence graph, with what the current author said) above the bench (two
-   judges side by side). Explanations open on demand inside the bench, and a "?" next to the timelines opens a legend
-   of the marks, so the page itself stays mostly pictures. */
+/* The replay page: the stage, where the people and robots of the case speak one after another, above the bench with two
+   judges side by side. The buttons under them switch between the case and its variants, and undo a visitor's what-ifs.
+   Explanations open on demand inside the bench, and a "?" opens a legend of the marks, so the page itself stays mostly
+   pictures. */
 export function caseView(original, route, locale, copy, snapshot) {
   const initial = replayOptions(original, route);
   const state = {
@@ -34,12 +36,12 @@ export function caseView(original, route, locale, copy, snapshot) {
   let frame;
 
   const live = h("p", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
-  const choices = h("div", { class: "segmented", role: "group", "aria-label": copy("timelines") });
-  const whatIf = h("div", { class: "what-if-banner", hidden: true });
+  const choices = h("div", { class: "tools__examples", role: "group", "aria-label": copy("timelines") });
+  const whatIf = button([], () => switchTimeline(state.timeline.id), { class: "tool tool--main", hidden: true });
   const errors = h("div", { class: "issue-box", role: "alert", hidden: true });
 
   const stage = stageView({
-    copy, locale, localized,
+    copy, locale, localized, help: legend(copy),
     onStep: moveTo,
     onPrevious: () => moveTo(state.step - 1),
     onNext: () => moveTo(state.step + 1),
@@ -59,13 +61,14 @@ export function caseView(original, route, locale, copy, snapshot) {
 
   const variantButtons = new Map([
     [null, copy("original")], ...(original.variants ?? []).map(variant => [variant.id, localized(variant.label)]),
-  ].map(([id, label]) => [id, button(label, () => switchTimeline(id), { class: "segment" })]));
+  ].map(([id, label]) => [id, button([icon(id ? "fork" : "play"), h("span", {}, label)], () => switchTimeline(id), { class: "tool" })]));
   choices.append(...variantButtons.values());
 
   const element = h("article", { class: "page-width replay-page" },
-    h("header", { class: "case-intro" }, h("h1", {}, localized(original.title)),
-      h("div", { class: "case-intro__tools" }, choices, legend(copy))),
-    whatIf, errors, live, h("div", { class: "court" }, stage.element, bench.element));
+    h("h1", { class: "headline headline--case" }, localized(original.title)),
+    errors, live, h("div", { class: "court" }, stage.element, bench.element),
+    h("div", { class: "tools" }, choices, whatIf,
+      h("a", { class: "tool", href: "#/docket" }, icon("replay"), h("span", {}, copy("docketNav")))));
 
   function resetTimer() {
     clearTimeout(timer);
@@ -188,10 +191,7 @@ export function caseView(original, route, locale, copy, snapshot) {
     stage.setModel(model, state.step);
     showError();
     whatIf.hidden = state.edits === 0;
-    whatIf.replaceChildren(...(state.edits ? [
-      h("strong", {}, countText(copy, state.edits, "whatIfOne", "whatIfCount")),
-      button(copy("reset"), () => switchTimeline(state.timeline.id), { class: "button button--outline button--small" }),
-    ] : []));
+    whatIf.replaceChildren(...(state.edits ? [icon("undo"), h("span", {}, countText(copy, state.edits, "whatIfOne", "whatIfCount"))] : []));
     draw();
   }
 

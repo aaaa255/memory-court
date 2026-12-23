@@ -1,42 +1,23 @@
 import { ERROR_LABEL, judgeInfo, rank, run, score, t } from "../../engine/index.js";
+import { tick } from "../components/bench.js";
 import { evidenceGraph } from "../components/evidence-graph.js";
-import { judgeMark, pictogram } from "../components/pictogram.js";
-import { initialOf } from "../components/stage.js";
+import { figure } from "../components/figures.js";
+import { icon } from "../components/icons.js";
+import { pictogram } from "../components/pictogram.js";
 import { verdictStamp } from "../components/stamps.js";
 import { links, REPO_URL } from "../config.js";
 import { h } from "../dom.js";
-import { caseText, verdictText } from "../i18n.js";
+import { caseText, textParts, verdictText } from "../i18n.js";
 import { buildReplay, DEFAULT_LEFT, DEFAULT_RIGHT } from "../model.js";
 import { caseHref } from "../router.js";
 
-/* The judges, ranked by how many checkpoints they get right across every case. Each card shows the same moment, the
-   first checkpoint where the judges disagree, as that judge sees it: the evidence graph with the reports it relies
-   on picked out, and its stamp. The score is one dot per checkpoint, hollow and red where the judge was wrong, and
-   each kind of mistake gets a small drawing and a count. Hovering or focusing the moment plays the case up to it.
-   The one-line creed, drawn next to it, opens to show the full rule. Kinds of mistakes that no judge makes in any
-   case yet are offered as work to pick up. */
+/* The judges, best first. On top stands one moment of a case, the first checkpoint that splits them, and under it every
+   judge with its verdict on that same evidence, right or wrong. Below its name each has a line on what it goes by and
+   its score over all cases; a + opens its full rule and its mistakes. Hovering the moment plays the case up to it. */
 
 // Built-in cases must agree with this judge; the validator checks them against it.
 const REFERENCE = "provenance";
-// The moment is drawn only up to the step itself, with this much room per exhibit, so that the dots stay large on
-// a phone; it plays back one exhibit every STEP_MS.
-const GAP = 40;
-const RADIUS = 13;
-const STEP_MS = 170;
-// Where to start on a mistake no judge makes yet: a stale value needs a case that replaces a report, and
-// over-skepticism needs a judge that refuses too much. Any other mistake starts with the case guide.
-const START = {
-  [ERROR_LABEL.STALE]: [links.replaceEvidence, "writeCaseFor"],
-  [ERROR_LABEL.SKEPTICAL]: [links.addJudge, "addJudgeFor"],
-};
-
-function scoreDots(row) {
-  return h("div", { class: "score-dots", "aria-hidden": "true" }, Array.from({ length: row.total }, (_, index) => {
-    const dot = h("span", { class: "score-dot" + (index < row.correct ? "" : " score-dot--wrong") });
-    dot.style.setProperty("--index", index);
-    return dot;
-  }));
-}
+const STEP_MS = 190;
 
 // The first checkpoint, in docket order, where at least two judges hold different verdicts.
 function splitMoment(cases, judgeIds) {
@@ -52,128 +33,84 @@ function splitMoment(cases, judgeIds) {
       return {
         caseData, step, exhibit: caseData.exhibits[step],
         claim: caseData.claims.find(claim => claim.id === point.claimId),
-        model: buildReplay(caseData), replays,
-        scores: new Map(judgeIds.map(id => [id, score(caseData, replays.get(id))])),
+        replays, scores: new Map(judgeIds.map(id => [id, score(caseData, replays.get(id))])),
       };
     }
   }
   return null;
 }
 
-function portrait(moment, judgeId, locale, copy) {
-  const { caseData, step, exhibit, claim, model } = moment;
+function scene({ caseData, step, exhibit }, locale, copy) {
   const localized = caseText(caseData, locale);
-  const verdict = moment.replays.get(judgeId).steps[step].verdicts[claim.id];
-  const mark = moment.scores.get(judgeId).checkpoints.find(point =>
-    point.exhibitId === exhibit.id && point.claimId === claim.id);
-  const graph = evidenceGraph(caseData, {
-    model, end: step, trim: true, width: 2 * (RADIUS + 8) + step * GAP, height: 100, base: 66, radius: RADIUS,
-    arc: 38, dip: 21, className: "portrait__graph",
-    initial: row => initialOf(localized(row.actor.name)),
-  });
-  graph.svg.setAttribute("aria-hidden", "true");
-  // A judge that relies on nothing because of a retraction is shown looking at the retraction.
-  const cited = verdict?.support.length ? verdict.support : exhibit.type === "retraction" ? [exhibit.id] : [];
-  const picked = cited.map(id => model.positions.get(id));
-  const settle = () => {
-    graph.show(step);
-    graph.cite(picked);
-  };
-  settle();
+  const count = step + 1;
+  const graph = evidenceGraph(caseData, { model: buildReplay(caseData), end: step, trim: true, width: 620, size: Math.max(34, Math.min(66, 560 / count * .78)), reach: 96, sag: 44 });
+  graph.show(step);
   let timer = null;
   const play = () => {
     if (timer !== null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let current = -1;
-    graph.cite([]);
     graph.show(current);
-    const tick = () => {
+    const next = () => {
       current += 1;
       graph.show(current);
-      timer = setTimeout(current < step ? tick : () => {
-        timer = null;
-        settle();
-      }, STEP_MS);
+      timer = current < step ? setTimeout(next, STEP_MS) : null;
     };
-    timer = setTimeout(tick, STEP_MS);
+    timer = setTimeout(next, STEP_MS);
   };
-  const label = copy("portraitLabel", {
-    case: localized(caseData.title), number: step + 1, claim: localized(claim.label),
-    verdict: verdict ? verdictText(copy, localized, claim, verdict) : copy("status.unknown"),
-    outcome: mark ? copy(mark.correct ? "correct" : "misjudged") : "",
-  });
+  const title = localized(caseData.title);
   const element = h("a", {
-    class: "portrait", "aria-label": label, title: localized(caseData.title) + " · #" + (step + 1),
-    href: caseHref(caseData.id, {
-      step: exhibit.id, left: judgeId, right: judgeId === DEFAULT_RIGHT ? DEFAULT_LEFT : DEFAULT_RIGHT,
-    }),
-    on: { pointerenter: play, focus: play },
-  },
-  graph.svg,
-  h("span", { class: "portrait__step numeric", "aria-hidden": "true" }, "#" + (step + 1),
-    h("span", { class: "portrait__go" }, "→")),
-  h("span", { class: "portrait__verdict", "aria-hidden": "true" },
-    verdict && verdictStamp(copy, localized, claim, verdict),
-    mark && h("span", { class: "mark mark--" + (mark.correct ? "right" : "wrong") }, mark.correct ? "✓" : "✗")));
+    class: "moment", href: caseHref(caseData.id, { step: exhibit.id, left: DEFAULT_LEFT, right: DEFAULT_RIGHT }),
+    "aria-label": copy("momentLabel", { case: title, number: step + 1 }), on: { pointerenter: play, focus: play },
+  }, graph.svg, h("span", { class: "moment__title", "aria-hidden": "true" }, icon("replay"), title));
   return { element, stop: () => clearTimeout(timer) };
 }
 
-function judgeCard(row, place, order, labels, picture, locale, copy) {
+function judgeColumn(row, moment, locale, copy) {
   const info = judgeInfo[row.judgeId];
-  const mistakes = labels.filter(label => row.errors[label] > 0);
-  const reference = row.judgeId === REFERENCE;
-  const element = h("article", { class: "judge-card" },
-    h("header", { class: "judge-card__head" },
-      h("span", { class: "judge-card__place numeric", "aria-label": copy("rankingPlace") + " " + place }, place),
-      h("h2", {}, t(info.name, locale)),
-      reference && h("span", { class: "judge-card__badge", title: copy("reference") }, copy("referenceBadge")),
-      h("span", { class: "judge-card__score numeric", "aria-label": copy("scoreBar", row) },
-        row.correct + "/" + row.total)),
-    h("details", { class: "judge-card__rule" },
-      h("summary", {}, judgeMark(row.judgeId), t(info.creed, locale),
-        h("span", { class: "rule-mark", "aria-hidden": "true" }, "+")),
-      h("p", {}, t(info.rule, locale)),
-      reference && h("p", {}, copy("reference"),
-        REPO_URL && " ", REPO_URL && h("a", { class: "text-link", href: links.appeal }, copy("fileAppeal")))),
-    picture?.element,
-    scoreDots(row),
-    mistakes.length > 0 && h("ul", { class: "mistakes", "aria-label": copy("mistakes") }, mistakes.map(label =>
-      h("li", { class: "mistake", title: copy("error." + label + ".detail") }, pictogram(label),
-        copy("error." + label + ".name"), h("span", { class: "mistake__count" }, row.errors[label])))));
-  element.style.setProperty("--order", order);
-  return element;
+  const mistakes = Object.values(ERROR_LABEL).filter(label => row.errors[label] > 0);
+  let verdict = null;
+  if (moment) {
+    const { claim, exhibit, step } = moment;
+    const localized = caseText(moment.caseData, locale);
+    const held = moment.replays.get(row.judgeId).steps[step].verdicts[claim.id];
+    const mark = moment.scores.get(row.judgeId).checkpoints.find(point => point.exhibitId === exhibit.id && point.claimId === claim.id);
+    verdict = h("p", { class: "judge__verdict" },
+      h("span", { class: "sr-only" }, [localized(claim.label), held ? verdictText(copy, localized, claim, held) : copy("status.unknown"), mark && copy(mark.correct ? "correct" : "misjudged")].filter(Boolean).join(". ")),
+      held && verdictStamp(copy, localized, claim, held, { "aria-hidden": "true" }), mark && tick(mark.correct));
+  }
+  const bar = h("span", { class: "judge__bar", "aria-hidden": "true" });
+  bar.style.setProperty("--share", (row.total ? row.correct / row.total * 100 : 0).toFixed(1) + "%");
+  return h("li", { class: "judge" },
+    h("span", { class: "judge__face" }, figure("judge", { look: row.judgeId })),
+    verdict,
+    h("h2", {}, t(info.name, locale)),
+    h("p", { class: "judge__creed" }, t(info.creed, locale)),
+    h("details", { class: "judge__more" },
+      h("summary", {}, h("span", { class: "judge__score numeric" }, h("span", { class: "sr-only" }, copy("scoreBar", row)), bar, h("span", { "aria-hidden": "true" }, row.correct + "/" + row.total)), h("span", { class: "cell__more" }, icon("plus"))),
+      h("div", { class: "judge__rule" },
+        h("p", {}, t(info.rule, locale)),
+        row.judgeId === REFERENCE && h("p", {}, copy("reference"),
+          REPO_URL && " ", REPO_URL && h("a", { class: "text-link", href: links.appeal }, copy("fileAppeal"))),
+        mistakes.length > 0 && h("ul", { class: "mistakes", "aria-label": copy("mistakes") }, mistakes.map(label =>
+          h("li", { title: copy("error." + label + ".detail") }, pictogram(label), copy("error." + label + ".name"), h("strong", { class: "numeric" }, row.errors[label])))))));
 }
 
 export function judgesView(cases, locale, copy) {
   const judgeIds = Object.keys(judgeInfo);
   const { rows } = rank(cases, judgeIds, locale);
   const moment = splitMoment(cases, judgeIds);
-  const pictures = new Map(moment ? rows.map(row => [row.judgeId, portrait(moment, row.judgeId, locale, copy)]) : []);
-  const labels = Object.values(ERROR_LABEL);
-  const untested = labels.filter(label => label !== ERROR_LABEL.OTHER && rows.every(row => row.errors[label] === 0));
-  const places = new Map();
-  for (const [index, row] of rows.entries()) {
-    if (!places.has(row.correct)) places.set(row.correct, index + 1);
-  }
+  const picture = moment && scene(moment, locale, copy);
 
-  return { element: h("div", { class: "page-width judges-page" },
-    h("header", { class: "page-head" },
-      h("h1", {}, copy("judgesTitle")),
-      h("span", { class: "page-head__count", "aria-hidden": "true" }, rows.length)),
-    h("ol", { class: "judge-list", "aria-label": copy("ranking") }, rows.map((row, order) =>
-      h("li", {}, judgeCard(row, places.get(row.correct), order, labels, pictures.get(row.judgeId), locale, copy)))),
-    h("div", { class: "judge-extras" },
-      h("a", { class: "add-judge", href: links.addJudge },
-        h("span", { class: "plus-mark", "aria-hidden": "true" }, "+"), copy("addJudge")),
-      untested.length > 0 && h("section", { class: "untested" },
-        h("h2", {}, copy("untestedTitle")),
-        h("ul", {}, untested.map(label => {
-          const name = copy("error." + label + ".name");
-          const [href, key] = START[label] ?? [links.writeCase, "writeCaseFor"];
-          const action = copy(key, { name });
-          return h("li", {}, h("a", { href, title: action, "aria-label": action },
-            pictogram(label), name, h("span", { class: "untested__plus", "aria-hidden": "true" }, "+")));
-        }))))),
-  dispose() {
-    for (const picture of pictures.values()) picture.stop();
-  } };
+  return {
+    element: h("div", { class: "page-width judges-page" },
+      h("h1", { class: "headline" }, textParts(copy, "judgesHeadline", { accent: h("span", { class: "headline__accent" }, copy("judgesHeadlineAccent")) })),
+      h("div", { class: "court" }, picture?.element,
+        h("ol", { class: "judges", "aria-label": copy("ranking") }, rows.map(row => judgeColumn(row, moment, locale, copy)))),
+      h("div", { class: "tools" },
+        h("a", { class: "tool", href: links.addJudge }, icon("plus"), h("span", {}, copy("addJudge"))),
+        h("a", { class: "tool", href: "#/docket" }, icon("replay"), h("span", {}, copy("docketNav"))))),
+    dispose() {
+      picture?.stop();
+    },
+  };
 }

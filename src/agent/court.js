@@ -162,14 +162,18 @@ export function replayDigest(replay, locale) {
   };
 }
 
-/** Everything the assistant reads before it answers about the page. `comparison` is the agent web page's, if it is open. */
-export function courtState({ cases, page, locale, replay, comparison, problem }) {
+/**
+ * Everything the assistant reads before it answers about the page. `comparison` is the AI map's and `counter` the
+ * counter page's, if it is open.
+ */
+export function courtState({ cases, page, locale, replay, comparison, counter, problem }) {
   if (!cases) return { page: problem ? "unavailable" : "loading", language: locale, ...(problem ? { problem } : {}) };
   return {
     page,
     language: locale,
     openCase: replay ? replayDigest(replay, locale) : null,
     ...(page === "web" ? { comparedSites: comparison ?? null } : {}),
+    ...(page === "count" ? { sourceCounter: counter ?? null } : {}),
     cases: catalog(cases, locale),
     judges: judgeList(locale),
     links: { contribute: links.contribute, writeCase: links.writeCase, addJudge: links.addJudge },

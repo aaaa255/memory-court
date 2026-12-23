@@ -1,8 +1,10 @@
 export function parseRoute(hash) {
   const [path, query] = hash.replace(/^#/, "").split("?", 2);
   if (!path || path === "/") return { page: "home" };
+  if (path === "/count") return { page: "count" };
   if (path === "/docket") return { page: "docket" };
   if (path === "/judges") return { page: "judges" };
+  if (path === "/agents") return { page: "agents" };
   if (path === "/web") {
     const params = new URLSearchParams(query);
     return { page: "web", a: params.get("a"), b: params.get("b") };

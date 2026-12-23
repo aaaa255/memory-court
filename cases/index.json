@@ -1,18 +1,18 @@
 [
   {
-    "id": "release-fork",
-    "builtIn": true
-  },
-  {
     "id": "market-rumor",
     "builtIn": true
   },
   {
-    "id": "retracted-paper",
+    "id": "agent-relay",
     "builtIn": true
   },
   {
-    "id": "agent-relay",
+    "id": "release-fork",
+    "builtIn": true
+  },
+  {
+    "id": "retracted-paper",
     "builtIn": true
   }
 ]

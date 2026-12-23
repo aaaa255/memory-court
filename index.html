@@ -4,28 +4,91 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.openai.com https://api.anthropic.com https://api.cerebras.ai https://api.deepinfra.com https://api.deepseek.com https://api.fireworks.ai https://api.mistral.ai https://api.together.xyz https://api.x.ai https://router.huggingface.co http://127.0.0.1:* http://localhost:* https://deadline-desk-agent.pages.dev https://spare-hours-agent.pages.dev; frame-src 'self' https://deadline-desk-agent.pages.dev https://spare-hours-agent.pages.dev; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Replay how AI memory policies judge evidence, then change one exhibit and watch their verdicts split.">
+  <meta name="description" content="Paste what you heard, from one line to a whole group chat, and see how many sources there really are.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Memory Court">
   <meta property="og:description" content="Count sources, not voices.">
   <meta property="og:url" content="https://aaaa255.github.io/memory-court/">
   <meta property="og:image" content="https://aaaa255.github.io/memory-court/docs/images/home.png">
-  <meta property="og:image:alt" content="Two judges read the same evidence. The Headcount says Ship, and the Provenance says Hold.">
+  <meta property="og:image:alt" content="A box for what you heard, with Ana, Bo and an AI behind it. All three say the library is closed, and red lines lead to Ana: three voices, one source.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="./src/ui/assets/seal.svg" type="image/svg+xml">
+  <link rel="icon" href="./src/ui/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/ui/styles.css">
   <title>Memory Court</title>
   <script type="module" src="./src/ui/main.js"></script>
+  <!-- What main.js imports, so that it all loads at once. A test names any missing line. -->
+  <link rel="modulepreload" href="./src/agent/counter.js">
+  <link rel="modulepreload" href="./src/agent/court.js">
+  <link rel="modulepreload" href="./src/agent/shared-source.js">
+  <link rel="modulepreload" href="./src/agent/weigh.js">
+  <link rel="modulepreload" href="./src/ui/app.js">
+  <link rel="modulepreload" href="./src/ui/components/clerk-panel.js">
+  <link rel="modulepreload" href="./src/ui/components/clerk-scene.js">
+  <link rel="modulepreload" href="./src/ui/components/figures.js">
+  <link rel="modulepreload" href="./src/ui/components/icons.js">
+  <link rel="modulepreload" href="./src/ui/config.js">
+  <link rel="modulepreload" href="./src/ui/data.js">
+  <link rel="modulepreload" href="./src/ui/dom.js">
+  <link rel="modulepreload" href="./src/ui/i18n.js">
+  <link rel="modulepreload" href="./src/ui/locales/index.js">
+  <link rel="modulepreload" href="./src/ui/router.js">
+  <link rel="modulepreload" href="./src/ui/views/agents.js">
+  <link rel="modulepreload" href="./src/ui/views/case.js">
+  <link rel="modulepreload" href="./src/ui/views/count.js">
+  <link rel="modulepreload" href="./src/ui/views/docket.js">
+  <link rel="modulepreload" href="./src/ui/views/home.js">
+  <link rel="modulepreload" href="./src/ui/views/judges.js">
+  <link rel="modulepreload" href="./src/ui/views/not-found.js">
+  <link rel="modulepreload" href="./src/ui/views/web.js">
+  <link rel="modulepreload" href="./src/engine/index.js">
+  <link rel="modulepreload" href="./src/ui/model.js">
+  <link rel="modulepreload" href="./src/agent/talk.js">
+  <link rel="modulepreload" href="./src/agent/web-map.js">
+  <link rel="modulepreload" href="./src/engine/model.js">
+  <link rel="modulepreload" href="./src/engine/provenance.js">
+  <link rel="modulepreload" href="./src/engine/schema.js">
+  <link rel="modulepreload" href="./src/ui/locales/en.js">
+  <link rel="modulepreload" href="./src/ui/locales/zh.js">
+  <link rel="modulepreload" href="./src/ui/components/bench.js">
+  <link rel="modulepreload" href="./src/ui/components/legend.js">
+  <link rel="modulepreload" href="./src/ui/components/stage.js">
+  <link rel="modulepreload" href="./src/ui/components/evidence-graph.js">
+  <link rel="modulepreload" href="./src/ui/components/echo.js">
+  <link rel="modulepreload" href="./src/ui/components/hear-box.js">
+  <link rel="modulepreload" href="./src/ui/components/site-map.js">
+  <link rel="modulepreload" href="./src/ui/components/source-counter.js">
+  <link rel="modulepreload" href="./src/ui/components/pictogram.js">
+  <link rel="modulepreload" href="./src/ui/components/stamps.js">
+  <link rel="modulepreload" href="./src/engine/load.js">
+  <link rel="modulepreload" href="./src/engine/judges/index.js">
+  <link rel="modulepreload" href="./src/engine/run.js">
+  <link rel="modulepreload" href="./src/engine/score.js">
+  <link rel="modulepreload" href="./src/engine/fork.js">
+  <link rel="modulepreload" href="./src/engine/diverge.js">
+  <link rel="modulepreload" href="./src/engine/rank.js">
+  <link rel="modulepreload" href="./src/engine/i18n.js">
+  <link rel="modulepreload" href="./src/ui/components/whatif-menu.js">
+  <link rel="modulepreload" href="./src/ui/components/map-pen.js">
+  <link rel="modulepreload" href="./src/engine/judges/gullible.js">
+  <link rel="modulepreload" href="./src/engine/judges/headcount.js">
+  <link rel="modulepreload" href="./src/engine/judges/latest.js">
+  <link rel="modulepreload" href="./src/engine/judges/provenance.js">
+  <link rel="modulepreload" href="./src/engine/judges/common.js">
+  <link rel="modulepreload" href="./src/engine/decision.js">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header id="site-header"></header>
   <main id="main-content" tabindex="-1">
-    <div class="page-width boot-help">
-      <h1>Memory Court</h1>
-      <p>Open this site through a local server: run <code>node scripts/serve.mjs</code> and visit <code>http://127.0.0.1:8080/</code>.</p>
-      <p lang="zh-CN">请通过本地服务器打开本站：运行 <code>node scripts/serve.mjs</code>，然后访问 <code>http://127.0.0.1:8080/</code>。</p>
-      <noscript><p>Memory Court needs JavaScript to replay cases. 记忆法庭需要启用 JavaScript 才能回放案例。</p></noscript>
+    <div class="page-width boot">
+      <p class="boot__dots" role="status" aria-label="Loading"><span></span><span></span><span></span></p>
+      <!-- Shows only when the page does not start, as when index.html is opened from a folder. -->
+      <div class="boot__help">
+        <h1>Memory Court</h1>
+        <p>Open this site through a local server: run <code>node scripts/serve.mjs</code> and visit <code>http://127.0.0.1:8080/</code>.</p>
+        <p lang="zh-CN">请通过本地服务器打开本站：运行 <code>node scripts/serve.mjs</code>，然后访问 <code>http://127.0.0.1:8080/</code>。</p>
+      </div>
+      <noscript><p>Memory Court needs JavaScript. 记忆法庭需要启用 JavaScript。</p></noscript>
     </div>
   </main>
   <footer id="site-footer"></footer>
@@ -33,15 +96,18 @@
   <aside id="assistant" class="assistant" aria-labelledby="assistant-heading" hidden>
     <div class="assistant__bar">
       <h2 id="assistant-heading" tabindex="-1">Ask the clerk</h2>
-      <button type="button" class="assistant__close" aria-label="Close the clerk" title="Close the clerk">×</button>
+      <button type="button" class="round-button assistant__close" aria-label="Close the clerk" title="Close the clerk">×</button>
     </div>
-    <p class="assistant__note">Uses your own AI key. Your messages go to the provider you pick; <a href="https://deadline-desk-agent.pages.dev/" target="_blank" rel="noopener">Deadline Desk</a> and <a href="https://spare-hours-agent.pages.dev/" target="_blank" rel="noopener">Spare Hours</a> get a request only if you agree.</p>
     <p id="assistant-status" role="status">Connecting the clerk…</p>
+    <!-- The assistant runtime fills these slots, and src/ui/components/clerk-panel.js arranges them. -->
     <div id="agent-app">
-      <div data-ns-slot="header"></div>
       <div data-ns-slot="chat"></div>
       <div data-ns-slot="settings"></div>
-      <div data-ns-slot="agents"></div>
+      <details class="assistant__under">
+        <summary>Behind the scenes</summary>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="header"></div>
+      </details>
     </div>
   </aside>
 </body>

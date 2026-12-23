@@ -1,15 +1,21 @@
+import { claimsFrom, newVoice } from "../agent/counter.js";
 import { caseRecord, courtState, noCase, planOpenCase, planReplay, planWhatIf } from "../agent/court.js";
 import { checkSharedSource, findPair, noMap } from "../agent/shared-source.js";
 import { weighEvidence } from "../agent/weigh.js";
 import { App } from "./app.js";
-import { drawing } from "./components/pictogram.js";
+import { arrangePanel, clerkPrompts } from "./components/clerk-panel.js";
+import { clerkScene } from "./components/clerk-scene.js";
+import { figure } from "./components/figures.js";
+import { icon } from "./components/icons.js";
 import { links, partners } from "./config.js";
 import { loadAgentWeb, loadLibrary, problemText } from "./data.js";
 import { button, h } from "./dom.js";
 import { caseText, language, textParts, translate } from "./i18n.js";
 import { locales } from "./locales/index.js";
 import { parseRoute, webHref } from "./router.js";
+import { agentsView } from "./views/agents.js";
 import { caseView } from "./views/case.js";
+import { countView } from "./views/count.js";
 import { docketView } from "./views/docket.js";
 import { homeView } from "./views/home.js";
 import { judgesView } from "./views/judges.js";
@@ -21,10 +27,13 @@ const header = document.querySelector("#site-header");
 const footer = document.querySelector("#site-footer");
 const skip = document.querySelector(".skip-link");
 const assistant = document.querySelector("#assistant");
+const agentApp = document.querySelector("#agent-app");
 const storedKey = "memory-court.locale";
 const clerkKey = "memory-court.clerk";
 const local = location.protocol === "file:";
-const pages = { home: "#/", docket: "#/docket", judges: "#/judges", web: "#/web" };
+const pages = { home: "#/", count: "#/count", web: "#/web", docket: "#/docket", judges: "#/judges", agents: "#/agents" };
+// Their links in the header, each with an icon and a name.
+const NAV = [["home", "home", "homeNav"], ["count", "count", "countNav"], ["web", "map", "webNav"], ["docket", "replay", "docketNav"], ["judges", "scales", "judgesNav"], ["agents", "plug", "agentNav"]];
 // The widest screen the clerk's panel covers whole: its width in styles.css.
 const phone = matchMedia("(width <= 30rem)");
 let library;
@@ -35,13 +44,18 @@ let clerkLoad;
 let web;
 let webFailed = false;
 let webLoad;
+// What the visitor has put in the home page's box and in the counter. It stays while they look at another page or
+// switch languages.
+const heard = {};
+const counted = {};
 let markReady;
 const ready = new Promise(resolve => {
   markReady = resolve;
 });
 
 try {
-  const stored = localStorage.getItem(storedKey);
+  // Every visit opens in English. Another choice lasts as long as the tab.
+  const stored = sessionStorage.getItem(storedKey);
   if (stored && Object.hasOwn(locales, stored)) locale = stored;
 } catch {
   // Preferences still work when browser storage is disabled.
@@ -52,18 +66,21 @@ function setLanguage(next) {
   const snapshot = activeView?.snapshot?.();
   locale = next;
   try {
-    localStorage.setItem(storedKey, next);
+    sessionStorage.setItem(storedKey, next);
   } catch {
     // Keep the new choice for this tab.
   }
   render(snapshot);
 }
 
-// The Clerk button's name says what pressing it does, and keeps the visible word "Clerk". Agent checkers press a
-// button named for a chat to open one, so while the panel is open the button must not read as one: a checker would
-// press it again while the runtime loads, and close the panel.
-function clerkToggleName(copy, open) {
-  return copy(open ? "clerkClose" : "clerkTitle");
+// The clerk's button: its name says what pressing it does, and holds the word it shows. Agent checkers press a button
+// named for a chat to open one, so while the panel is open the button must not read as one: a checker would press it
+// again while the runtime loads, and close the panel. Nor may it show the word "close", or a checker takes the header
+// for a question, answers it, and closes the panel that way.
+function nameClerkToggle(toggle, copy, open) {
+  toggle.setAttribute("aria-label", copy(open ? "clerkClose" : "clerkTitle"));
+  toggle.querySelector("span").replaceChildren(copy(open ? "clerkName" : "clerkTitle"));
+  toggle.setAttribute("aria-expanded", String(open));
 }
 
 // On a phone the open panel covers the page, so the page behind it takes no focus and is not read out.
@@ -77,8 +94,7 @@ function setClerkOpen(open, { focus = false } = {}) {
   document.body.classList.toggle("clerk-open", open);
   coverPage();
   const toggle = header.querySelector(".clerk-toggle");
-  toggle?.setAttribute("aria-expanded", String(open));
-  toggle?.setAttribute("aria-label", clerkToggleName(language(locale), open));
+  if (toggle) nameClerkToggle(toggle, language(locale), open);
   try {
     sessionStorage.setItem(clerkKey, open ? "open" : "");
   } catch {
@@ -92,12 +108,45 @@ function setClerkOpen(open, { focus = false } = {}) {
   }
 }
 
+// Opens the clerk where the visitor can paste their messages. Without a key the panel starts at the top, which says
+// how to connect one.
+function askClerk() {
+  setClerkOpen(true, { focus: true });
+  clerkLoad.then(clerk => {
+    const engine = clerk?.AssistantMount.engine;
+    if (engine && !clerk.AssistantMount.needsKey(engine)) assistant.querySelector("#ns-input")?.focus();
+  });
+}
+
+// The parts of the panel that the page draws around the runtime's chat: the picture, what it means, and some questions.
+const scene = clerkScene(partners, () => {
+  const settings = agentApp.querySelector("details.ns-settings");
+  if (!settings) return;
+  settings.open = true;
+  agentApp.querySelector("#ns-key").focus();
+});
+const limits = h("ul", { class: "limits assistant__limits" });
+const help = h("details", { class: "legend" });
+let prompts = null;
+assistant.querySelector(".assistant__close").before(help);
+assistant.querySelector(".assistant__bar").after(scene.element, limits);
+
 // Load the clerk's script, which boots the assistant runtime. The status line says it is connecting until site.js
 // reports how the boot went.
 function loadClerk() {
   const status = assistant.querySelector("#assistant-status");
   status.textContent = language(locale)("clerkConnecting");
-  return import("../../site.js").catch(error => {
+  return import("../../site.js").then(clerk => {
+    const { AssistantMount } = clerk;
+    assistant.dataset.state = AssistantMount.state;
+    if (!AssistantMount.engine) return clerk;
+    arrangePanel(agentApp, AssistantMount.needsKey(AssistantMount.engine));
+    AssistantMount.show(scene);
+    prompts = clerkPrompts(agentApp);
+    prompts.label(language(locale));
+    agentApp.querySelector(".ns-inputbar").before(prompts.element);
+    return clerk;
+  }).catch(error => {
     status.textContent = language(locale)("clerkFailed");
     console.error("The clerk could not load", error);
   });
@@ -105,7 +154,14 @@ function loadClerk() {
 
 function renderClerk(copy) {
   assistant.querySelector("#assistant-heading").textContent = copy("clerkTitle");
-  writeClerkNote(assistant.querySelector(".assistant__note"), copy);
+  scene.label(copy);
+  limits.replaceChildren(...[["key", "clerkOwnKey"], ["lock", "clerkAgree"]].map(([sign, text]) => h("li", {}, icon(sign), copy(text))));
+  // The partner sites' names link to their pages, in a new tab, so the clerk's chat stays open here.
+  help.replaceChildren(h("summary", { "aria-label": copy("clerkHelp"), title: copy("clerkHelp") }, icon("ask")),
+    h("div", { class: "legend__panel" }, h("p", {}, textParts(copy, "clerkNote", Object.fromEntries(partners.map((site, index) =>
+      ["partner" + (index + 1), h("a", { href: site.page, target: "_blank", rel: "noopener" }, site.name)]))))));
+  assistant.querySelector(".assistant__under > summary").replaceChildren(icon("code"), copy("clerkUnder"));
+  prompts?.label(copy);
   // Once the clerk has loaded, site.js writes the status line and the greeting. Have it write them again in this
   // language, or say again in this language that the clerk could not load.
   clerkLoad?.then(clerk => {
@@ -113,17 +169,9 @@ function renderClerk(copy) {
     else assistant.querySelector("#assistant-status").textContent = copy("clerkFailed");
   });
   const close = assistant.querySelector(".assistant__close");
+  close.replaceChildren(icon("close"));
   close.setAttribute("aria-label", copy("clerkClose"));
   close.title = copy("clerkClose");
-}
-
-/**
- * Write the clerk's note, whose {partner1} and {partner2} become links to the partner sites' pages. They open in a new
- * tab, so the clerk's chat stays open here.
- */
-function writeClerkNote(note, copy) {
-  note.replaceChildren(...textParts(copy, "clerkNote", Object.fromEntries(partners.map((site, index) =>
-    ["partner" + (index + 1), h("a", { href: site.page, target: "_blank", rel: "noopener" }, site.name)]))));
 }
 
 // The map of agent sites loads the first time its page opens, and the page draws again once it has, or could not.
@@ -137,6 +185,7 @@ function loadWeb() {
   }).then(() => {
     if (parseRoute(location.hash).page === "web") render(undefined, false);
   });
+  return webLoad;
 }
 
 function fileHelp(copy) {
@@ -155,21 +204,23 @@ function diagnostics(copy) {
         h("ul", {}, item[field].map(message => h("li", {}, problemText(copy, message)))))))));
 }
 
+// A case is one of the replays, so its page marks their link too.
+function navLink(route, [page, sign, name], copy) {
+  const here = route.page === page ? "page" : route.page === "case" && page === "docket" ? "true" : null;
+  // The house says enough by itself.
+  const text = h("span", page === "home" ? { class: "sr-only" } : {}, copy(name));
+  return h("a", { href: pages[page], "aria-current": here, title: page === "home" ? copy(name) : null }, icon(sign), text);
+}
+
 function renderShell(copy, route) {
   document.documentElement.lang = copy("languageTag");
   skip.textContent = copy("skip");
   header.replaceChildren(h("div", { class: "page-width masthead" },
-    h("a", { class: "masthead__brand", href: "#/" },
-      h("img", { src: "./src/ui/assets/seal.svg", width: 38, height: 38, alt: "" }), copy("siteName")),
-    h("nav", { "aria-label": copy("navigation") },
-      h("a", { href: "#/docket", "aria-current": route.page === "docket" ? "page" : null }, copy("docketNav")),
-      h("a", { href: "#/judges", "aria-current": route.page === "judges" ? "page" : null }, copy("judgesNav")),
-      h("a", { href: "#/web", "aria-current": route.page === "web" ? "page" : null }, copy("webNav")),
-      h("a", { href: links.contribute }, copy("contributeNav"))),
+    h("a", { class: "masthead__brand", href: "#/" }, figure("clerk"), copy("siteName")),
+    h("nav", { "aria-label": copy("navigation") }, NAV.map(entry => navLink(route, entry, copy))),
     h("div", { class: "masthead__tools" },
-      button([drawing("clerk"), h("span", {}, copy("clerkOpen"))], () => setClerkOpen(assistant.hidden, { focus: true }), {
-        class: "clerk-toggle", "aria-label": clerkToggleName(copy, !assistant.hidden), "aria-controls": "assistant",
-        "aria-expanded": String(!assistant.hidden),
+      button([figure("clerk"), h("span", {})], () => setClerkOpen(assistant.hidden, { focus: true }), {
+        class: "clerk-toggle", "aria-controls": "assistant",
       }),
       // One button per language registered in locales/index.js, each named in its own language.
       h("div", { class: "language-toggle", role: "group", "aria-label": copy("language") },
@@ -180,9 +231,16 @@ function renderShell(copy, route) {
             header.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
           }, { lang: translate(id, "languageTag"), "aria-pressed": String(locale === id) }),
         ])))));
-  footer.replaceChildren(h("div", { class: "page-width footer__inner" }, copy("footer")));
+  nameClerkToggle(header.querySelector(".clerk-toggle"), copy, !assistant.hidden);
+  footer.replaceChildren(h("div", { class: "page-width footer__inner" },
+    h("a", { class: "footer__link", href: links.contribute }, icon("code"), h("span", {}, copy("contributeNav"))),
+    h("p", {}, copy("footer"))));
   renderClerk(copy);
 }
+
+const problemPage = (title, text) => h("div", { class: "page-width page-intro" }, h("h1", { class: "headline" }, title), h("p", { role: "alert" }, text));
+// The same three dots that index.html shows before this script runs.
+const waiting = label => h("div", { class: "page-width boot" }, h("p", { class: "boot__dots", role: "status", "aria-label": label }, h("span"), h("span"), h("span")));
 
 // `shell` redraws the header and footer too. Finishing the first load leaves them alone, so a language button
 // that was just pressed keeps its focus.
@@ -198,21 +256,31 @@ function render(snapshot, shell = true) {
   let title = copy("siteName");
 
   if (route.page === "home" && !local) {
-    activeView = homeView(copy, library?.cases, locale);
+    activeView = homeView(copy, heard, { count: countHeard, openClerk: askClerk });
+  } else if (route.page === "count" && !local) {
+    title = copy("countNav");
+    activeView = countView(copy, counted, () => {
+      show(pages.home);
+      activeView.box.text.focus();
+    });
+  } else if (route.page === "agents" && !local) {
+    title = copy("agentNav");
+    activeView = agentsView(copy, locale, {
+      loadWeb: () => Promise.resolve(web ? null : loadWeb()).then(() => web ?? null),
+      loadCases: () => ready.then(() => library?.cases ?? null),
+    });
   } else if (route.page === "web" && !local) {
     title = copy("webNav");
     if (web) {
       activeView = webView(web, route, copy, locale, snapshot);
     } else {
       if (!webFailed) loadWeb();
-      activeView = { element: h("div", { class: "page-width page-intro" }, h("h1", {}, copy("webNav")),
-        h("p", { role: webFailed ? "alert" : "status" }, copy(webFailed ? "webError" : "webLoading"))) };
+      activeView = { element: webFailed ? problemPage(copy("webNav"), copy("webError")) : waiting(copy("webLoading")) };
     }
-  } else if (local || failure || !library) {
-    activeView = { element: h("div", { class: "page-width page-intro" },
-      h("h1", {}, copy("siteName")),
-      h("p", { role: local || failure ? "alert" : "status" },
-        local ? fileHelp(copy) : failure ? copy("libraryError", { problem: problemText(copy, failure) }) : copy("loading"))) };
+  } else if (local || failure) {
+    activeView = { element: problemPage(copy("siteName"), local ? fileHelp(copy) : copy("libraryError", { problem: problemText(copy, failure) })) };
+  } else if (!library) {
+    activeView = { element: waiting(copy("loading")) };
   } else if (route.page === "docket") {
     title = copy("docket");
     activeView = docketView(library.cases, locale, copy);
@@ -236,6 +304,16 @@ function show(href) {
   window.scrollTo(0, 0);
 }
 
+// The home page's box: the counter opens with what the box has read, at the first thing the visitor still has to say.
+// What the counter held before comes back with its Undo. An empty box opens a counter to fill in by hand.
+function countHeard(claims) {
+  const blank = () => [newVoice(), newVoice()];
+  show(pages.count);
+  if (claims.length > 0) activeView.counter.load(claims.map(({ text, voices }) => ({ text, voices: voices.length > 0 ? voices : blank() })));
+  else if (!counted.claims) activeView.counter.load([{ text: "", voices: blank() }]);
+  if (!activeView.counter.focusOpen()) main.focus({ preventScroll: true });
+}
+
 const openReplay = () => (parseRoute(location.hash).page === "case" ? activeView?.control ?? null : null);
 const notLoaded = () => ({ ok: false, reason: failure ? "The case library could not load." : "The case library is still loading. Try again in a moment." });
 
@@ -246,7 +324,7 @@ App.page = {
   caseIds: () => library?.cases.map(item => item.id) ?? [],
   getState: () => courtState({
     cases: library?.cases, page: parseRoute(location.hash).page, locale, replay: openReplay()?.state(),
-    comparison: activeView?.comparison?.(),
+    comparison: activeView?.comparison?.(), counter: activeView?.counter?.digest(),
     problem: failure && problemText(language("en"), failure),
   }),
   readCase({ caseId, timeline, language: chosen = locale }) {
@@ -255,7 +333,16 @@ App.page = {
     if (!original) return { ok: false, reason: `There is no case "${caseId}".`, field: "caseId" };
     return caseRecord(original, { timeline, locale: Object.hasOwn(locales, chosen) ? chosen : locale });
   },
-  weighEvidence,
+  // The counter also draws what the clerk weighs, and the visitor can undo it. The home page opens the counter for that.
+  weighEvidence(args) {
+    const weighed = weighEvidence(args);
+    const claims = weighed.ok ? claimsFrom(args, weighed) : [];
+    if (claims.length === 0) return weighed;
+    if (parseRoute(location.hash).page === "home") show(pages.count);
+    if (!activeView?.counter) return weighed;
+    activeView.counter.load(claims);
+    return { ...weighed, drawnOnPage: true };
+  },
   checkSharedSource: args => checkSharedSource(args, loadAgentWeb),
   openCase(args) {
     if (!library) return notLoaded();
@@ -345,7 +432,9 @@ if (!local) {
   } catch (error) {
     failure = error.problem ?? error.message;
   }
-  // The agent web page shows no case, so it keeps the focus and whatever the visitor has opened there.
-  if (parseRoute(location.hash).page !== "web") render(undefined, false);
+  // These pages show no case, so they keep the focus and whatever the visitor has done there.
+  // They only gain the notes on cases with problems.
+  if (["home", "count", "web", "agents"].includes(parseRoute(location.hash).page)) main.prepend(...diagnostics(language(locale)));
+  else render(undefined, false);
 }
 markReady();

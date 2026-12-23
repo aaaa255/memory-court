@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { API_KEY_PROVIDERS } from "../runtime/ui.js";
-import { isLocalFile, readEntryPage, readUiSources } from "../scripts/ui-files.mjs";
+import { isLocalFile, mainModules, readEntryPage, readUiSources } from "../scripts/ui-files.mjs";
 
 test("UI code renders without unsafe HTML insertion", async () => {
   const sources = await readUiSources();
@@ -50,10 +50,20 @@ test("the entry page has the requested policy and references existing local asse
   assert.deepEqual(directives["frame-src"], ["'self'", ...peers]);
   assert.deepEqual(directives["base-uri"], ["'none'"]);
   assert.deepEqual(directives["form-action"], ["'none'"]);
-  const assets = [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)];
+  const assets = [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)].filter(([tag]) => !tag.includes("modulepreload"));
   assert.equal(assets.length, 3);
   for (const [, path] of assets) {
     assert.ok(path.startsWith("./"), path);
     assert.ok(await isLocalFile(new URL(path, url)), path);
   }
+});
+
+test("the entry page preloads what main.js imports", async () => {
+  const { text } = await readEntryPage();
+  const listed = [...text.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(([, path]) => path);
+  const needed = await mainModules();
+  assert.deepEqual(listed.filter(path => !needed.includes(path)), [], "index.html preloads modules that main.js no longer imports");
+  // A new judge or language works without a line of its own. It only loads a moment later.
+  const missing = needed.filter(path => !listed.includes(path) && !/\/(?:judges|locales)\//.test(path));
+  assert.deepEqual(missing, [], "index.html lacks a modulepreload line for each of these modules");
 });

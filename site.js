@@ -15,14 +15,14 @@ export class AssistantMount {
    */
   static TEXT = {
     en: {
-      greeting: "I'm the court clerk. I explain and replay cases, try what-ifs, and count independent sources, even behind other agent sites' answers.",
-      needsKey: "Connect an AI provider below to start.",
+      greeting: "Paste your messages. I'll count the sources behind them.",
+      needsKey: "Connect an AI to start",
       connected: "Connected.",
       failed: "The clerk couldn't load. The page still works.",
     },
     zh: {
-      greeting: "我是书记员。我能讲解和回放案例、尝试假设改动，还能数清独立来源，包括其他智能体网站回答的来源。",
-      needsKey: "在下方连接一个 AI 服务即可开始。",
+      greeting: "把聊天记录粘贴给我，我来数清背后有几个来源。",
+      needsKey: "连接一个 AI 就能开始",
       connected: "书记员已连接。",
       failed: "书记员没能加载，页面照常可用。",
     },
@@ -41,6 +41,23 @@ export class AssistantMount {
    * The entry of TEXT that the status line shows: needsKey, connected or failed. Null until boot has finished.
    */
   static state = null;
+
+  /**
+   * The picture on top of the panel, or null while nothing shows what the clerk does.
+   */
+  static scene = null;
+
+  /**
+   * Have a picture follow the clerk: whether it has a key, which site a consent card asks about, and each call.
+   *
+   * :param scene: A clerkScene() of src/ui/components/clerk-scene.js.
+   */
+  static show(scene) {
+    AssistantMount.scene = scene;
+    scene.connect(!AssistantMount.needsKey(AssistantMount.engine));
+    AssistantMount.engine.trace.addEventListener("event", event => scene.read(event.detail));
+    document.querySelector("#ns-newchat").addEventListener("click", () => scene.clear());
+  }
 
   /**
    * Boot the runtime and report the result in the status line.
@@ -132,8 +149,10 @@ export class AssistantMount {
    */
   static async consent(info) {
     const answer = AssistantMount.defaultConsent(info);
+    AssistantMount.scene?.wait(info.peerOrigin, true);
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    AssistantMount.scene?.wait(info.peerOrigin, false);
     AssistantMount.keepFocusInChat();
     return decision;
   }

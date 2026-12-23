@@ -1,20 +1,24 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { buildWebMap, networkAddress, networkCalls, networkFile, parseDirectory } from "../src/agent/web-map.js";
 import { readOptions } from "./options.mjs";
+import { placeSites } from "./place-sites.mjs";
 
 const DIRECTORY = "https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/docs/agentic_websites.md";
 const TIMEOUT_MS = 15000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const PARALLEL = 8;
 
-const usage = `Usage: node scripts/map-agent-web.mjs [--directory <file or url>] [--out <file>]
+const usage = `Usage: node scripts/map-agent-web.mjs [--directory <file or url>] [--out <file>] [--places]
 
 Reads the open agentic web challenge's directory of agentic websites, fetches
 each listed site's network file, and writes which sites can ask which to <file>,
 data/agent-web.json unless you name another. The directory comes from GitHub
 unless you name a saved copy or another address. When a listed network file
 does not answer, the same file name is tried on the site's own page address.
-When most files do not answer, nothing is written.`;
+When most files do not answer, nothing is written.
+
+With --places it reads nothing from the web. It only gives the sites already in
+<file> new places on the AI map.`;
 
 async function fetchText(url) {
   const response = await fetch(url, {
@@ -52,12 +56,28 @@ async function readNetwork(site) {
   return { addresses: [networkAddress(listed)].filter(Boolean), error };
 }
 
+// One line per site, per link and per place, so a refresh shows as a short diff.
+async function writeMap(out, map) {
+  const field = ([key, value]) => Array.isArray(value) && value.length > 0
+    ? `  ${JSON.stringify(key)}: [\n${value.map(item => "    " + JSON.stringify(item)).join(",\n")}\n  ]`
+    : `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`;
+  await writeFile(out, "{\n" + Object.entries({ ...map, places: placeSites(map) }).map(field).join(",\n") + "\n}\n");
+}
+
 async function main() {
   const options = readOptions(process.argv.slice(2), {
     directory: { type: "string" },
     out: { type: "string" },
+    places: { type: "boolean" },
   }, usage);
   if (!options) return;
+  const out = options.out ?? new URL("../data/agent-web.json", import.meta.url);
+  if (options.places) {
+    const map = JSON.parse(await readFile(out, "utf8"));
+    await writeMap(out, map);
+    console.log(`Placed ${map.sites.length} sites.`);
+    return;
+  }
   const source = options.directory ?? DIRECTORY;
   const markdown = /^https?:\/\//.test(source) ? await fetchText(source) : await readFile(source, "utf8");
   const sites = parseDirectory(markdown);
@@ -76,12 +96,7 @@ async function main() {
   if (map.unread.length > map.sites.length / 2) {
     throw new Error(`Only ${map.sites.length - map.unread.length} of ${map.sites.length} network files could be read, so nothing was written. Check the connection and run it again.`);
   }
-  const out = options.out ?? new URL("../data/agent-web.json", import.meta.url);
-  // One line per site and per link, so a refresh shows as a short diff.
-  const field = ([key, value]) => Array.isArray(value) && value.length > 0
-    ? `  ${JSON.stringify(key)}: [\n${value.map(item => "    " + JSON.stringify(item)).join(",\n")}\n  ]`
-    : `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`;
-  await writeFile(out, "{\n" + Object.entries(map).map(field).join(",\n") + "\n}\n");
+  await writeMap(out, map);
   const listed = new Set(map.sites.map(site => site.id));
   const between = map.asks.filter(([, to]) => listed.has(to)).length;
   console.log(`Read ${map.sites.length - map.unread.length} of ${map.sites.length} network files. ` +

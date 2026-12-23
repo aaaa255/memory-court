@@ -1,87 +1,61 @@
-import { evidenceGraph, shape } from "../components/evidence-graph.js";
+import { evidenceGraph } from "../components/evidence-graph.js";
+import { icon } from "../components/icons.js";
 import { links } from "../config.js";
 import { h } from "../dom.js";
-import { caseText } from "../i18n.js";
+import { caseText, textParts } from "../i18n.js";
 import { caseHref } from "../router.js";
 
-/* The docket: one card per case, pictured by its evidence graph. Each graph plays through once as the page opens
-   and again when its card is hovered or focused. The last card invites a new case; on a phone, where that card is
-   far down, a small button next to the title does too. */
+/* The replays: one card per case with everybody who speaks in it. As the page opens, each card plays up to the point
+   where the most people repeat one source. Hovering or focusing a card shows how the case goes on from there. */
 
-const WIDTH = 360;
-const STEP_MS = 150;
+const WIDTH = 440;
+const STEP_MS = 260;
 const FIRST_MS = 450;
-const STAGGER_MS = 180;
+const STAGGER_MS = 260;
+const REST_MS = 1800;
 
 function caseCard(caseData, order, locale, moving) {
   const localized = caseText(caseData, locale);
-  const graph = evidenceGraph(caseData, { width: WIDTH, base: 60 });
+  const count = Math.max(1, caseData.exhibits.length);
+  const graph = evidenceGraph(caseData, { width: WIDTH, size: Math.max(28, Math.min(56, WIDTH / count * .8)), reach: 82, sag: 40 });
   let timer = 0;
-  let playing = false;
-
-  const play = delay => {
-    if (!moving || playing) return;
-    playing = true;
-    graph.show(-1);
-    let step = 0;
-    const tick = () => {
-      graph.svg.classList.add("is-playing");
-      graph.show(step);
-      step += 1;
-      timer = step <= graph.end ? setTimeout(tick, STEP_MS) : setTimeout(() => {
-        playing = false;
-        graph.svg.classList.remove("is-playing");
-      }, 700);
-    };
-    timer = setTimeout(tick, delay);
+  let step = -1;
+  // Plays on from the step on show to `last`, and calls `then` at the end.
+  const play = (last, delay, then) => {
+    clearTimeout(timer);
+    if (step >= last) return then?.();
+    timer = setTimeout(() => {
+      graph.show(++step);
+      play(last, STEP_MS, then);
+    }, delay);
   };
-  if (!moving) graph.show(graph.end);
+  const rest = () => graph.show(step = graph.peak);
+  const goOn = () => {
+    if (moving) play(graph.end, 200, () => { timer = setTimeout(rest, REST_MS); });
+  };
+  if (moving) graph.show(step);
+  else rest();
 
-  const element = h("a", {
-    class: "case-card", href: caseHref(caseData.id), on: { pointerenter: () => play(160), focus: () => play(160) },
-  },
-    h("div", { class: "case-card__preview", "aria-hidden": "true" },
-      h("span", { class: "case-card__number" }, String(order + 1).padStart(2, "0")), graph.svg),
-    h("div", { class: "case-card__foot" },
-      h("h2", { class: "case-card__title" }, localized(caseData.title)),
-      h("span", { class: "case-card__go", "aria-hidden": "true" }, "→")),
+  const element = h("a", { class: "case-card", href: caseHref(caseData.id), on: { pointerenter: goOn, focus: goOn } },
+    graph.svg,
+    h("span", { class: "case-card__foot" },
+      h("h2", {}, localized(caseData.title)),
+      h("span", { class: "case-card__go", "aria-hidden": "true" }, icon("play"))),
     h("span", { class: "sr-only" }, localized(caseData.summary)));
-  element.style.setProperty("--order", order);
-  return { element, play, stop: () => clearTimeout(timer) };
-}
-
-// Empty dots that fill in on hover: your case goes here.
-function addCard(copy, order) {
-  const dots = shape("svg", { viewBox: "0 0 " + WIDTH + " 96", class: "graph graph--placeholder" });
-  for (let index = 0; index < 5; index++) {
-    const dot = shape("circle", { cx: 18 + index * (WIDTH - 36) / 4, cy: 60, r: 6.5, class: "graph-node is-future" });
-    dot.style.setProperty("--index", index);
-    dots.append(dot);
-  }
-  const element = h("a", { class: "case-card case-card--add", href: links.writeCase },
-    h("div", { class: "case-card__preview", "aria-hidden": "true" }, dots),
-    h("div", { class: "case-card__foot" },
-      h("strong", { class: "case-card__title" }, copy("writeCase")),
-      h("span", { class: "case-card__go", "aria-hidden": "true" }, "+")),
-    h("span", { class: "sr-only" }, copy("contributeText")));
-  element.style.setProperty("--order", order);
-  return element;
+  return { element, open: delay => { if (moving) play(graph.peak, delay); }, stop: () => clearTimeout(timer) };
 }
 
 export function docketView(cases, locale, copy) {
   const moving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cards = cases.map((caseData, order) => caseCard(caseData, order, locale, moving));
-  cards.forEach((item, order) => item.play(FIRST_MS + order * STAGGER_MS));
+  cards.forEach((item, order) => item.open(FIRST_MS + order * STAGGER_MS));
   return {
     element: h("div", { class: "page-width docket-page" },
-      h("header", { class: "page-head" },
-        h("h1", {}, copy("docket")),
-        h("span", { class: "page-head__count", "aria-hidden": "true" }, cases.length),
-        h("a", { class: "add-judge page-head__add", href: links.writeCase },
-          h("span", { class: "plus-mark", "aria-hidden": "true" }, "+"), copy("writeCase"))),
-      h("ol", { class: "docket-list" },
-        cards.map(item => h("li", {}, item.element)),
-        h("li", {}, addCard(copy, cases.length)))),
+      h("h1", { class: "headline" }, textParts(copy, "docketTitle", { accent: h("span", { class: "headline__accent" }, copy("docketTitleAccent")) })),
+      h("ol", { class: "case-list" }, cards.map(item => h("li", {}, item.element))),
+      h("div", { class: "tools" },
+        h("a", { class: "tool", href: links.writeCase, title: copy("contributeText") }, icon("plus"), h("span", {}, copy("writeCase"))),
+        h("a", { class: "tool", href: "#/judges" }, icon("scales"), h("span", {}, copy("judgesNav"))))),
     dispose() {
       for (const item of cards) item.stop();
     },
