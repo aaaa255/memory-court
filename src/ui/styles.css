@@ -181,31 +181,27 @@ button:disabled { opacity: .35; cursor: default; }
 .seat__badge { position: absolute; inset-block-start: -.15rem; inset-inline-end: -.3rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); font-size: .78rem; }
 .seat__badge .icon { stroke-width: 3; }
 .seat--apart { align-content: center; font: 750 clamp(1.6rem, 7cqi, 2.6rem)/1 var(--display); }
-.hear__bench { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: .6rem .7rem; padding: .95rem .95rem .95rem 1.45rem; border: 2px solid var(--ink); border-radius: 28px; background: var(--surface); }
+.hear__bench { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: .6rem .7rem; padding: 1.75rem .95rem .95rem 1.45rem; border: 2px solid var(--ink); border-radius: 28px; background: var(--surface); }
 .hear__bench:has(.hear__text:focus-visible) { outline: 3px solid var(--ink); outline-offset: -1px; }
-.hear__field { grid-column: 1; display: grid; align-self: center; max-height: clamp(8rem, 30vh, 16rem); overflow: hidden auto; font: 600 clamp(1.15rem, 3cqi, 1.45rem)/1.42 var(--display); letter-spacing: -.012em; }
+.hear__field { grid-column: 1 / 3; display: grid; min-height: calc(3 * 1.42em + .6rem); max-height: clamp(8rem, 30vh, 16rem); overflow: hidden auto; font: 600 clamp(1.15rem, 3cqi, 1.45rem)/1.42 var(--display); letter-spacing: -.012em; }
 .hear__field::after, .hear__text { grid-area: 1 / 1; min-width: 0; padding: .3rem 0; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hear__field::after { content: attr(data-text) " "; visibility: hidden; }
 .hear__text { width: 100%; border: 0; background: none; resize: none; overflow: hidden; }
 .hear__text::placeholder { color: rgb(var(--ink-rgb) / .6); opacity: 1; }
 .hear__text:focus-visible { outline: none; }
-.hear__go { grid-column: 3; min-height: 3.2rem; padding-inline: 1.4rem 1.15rem; font-size: 1.12rem; }
-.hear__clear { grid-column: 2; display: grid; place-items: center; align-self: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 0; border-radius: 50%; background: none; }
+.hear__go { grid-column: 2 / 4; min-height: 3.2rem; padding-inline: 1.4rem 1.15rem; font-size: 1.12rem; }
+.hear__clear { grid-column: 3; display: grid; place-items: center; align-self: start; justify-self: end; width: 2.4rem; height: 2.4rem; margin: -.55rem -.2rem 0 0; padding: 0; border: 0; border-radius: 50%; background: none; }
 .hear__clear:hover { background: var(--soft); }
-.hear__result { display: none; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; min-height: 3.2rem; font: 700 1.15rem/1.2 var(--display); }
+.hear__result { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; min-height: 3.2rem; font: 700 1.15rem/1.2 var(--display); }
 .hear__sum { display: inline-flex; flex-wrap: wrap; justify-content: inherit; align-items: center; gap: inherit; }
 .hear__result .decision { font-size: 1.3rem; }
 .hear__apart { margin-inline: .5rem; font-size: 1.6rem; }
-/* Once the box has read who speaks, the count stands under the text, and the plates hang over the edge above it. */
-.hear[data-state="read"] .hear__bench { padding-block-start: 1.75rem; }
-.hear[data-state="read"] .hear__field { grid-column: 1 / 3; }
-.hear[data-state="read"] .hear__clear { grid-column: 3; align-self: start; justify-self: end; margin: -.55rem -.2rem 0 0; }
-.hear[data-state="read"] .hear__result { grid-column: 1; display: flex; }
-.hear[data-state="read"] .hear__go { grid-column: 2 / 4; }
+.hear__lead { align-self: center; margin-inline-end: .2rem; font: 700 1rem/1.3 var(--display); }
 /* On a phone the count and the button take a line each. */
 @container (width < 26rem) {
-  .hear[data-state="read"] .hear__result { grid-column: 1 / -1; justify-content: center; }
-  .hear[data-state="read"] .hear__go { grid-column: 1 / -1; justify-content: center; }
+  .hear__field { min-height: calc(4 * 1.42em + .6rem); }
+  .hear__result { grid-column: 1 / -1; justify-content: center; }
+  .hear__go { grid-column: 1 / -1; justify-content: center; }
 }
 
 /* The directory. */
@@ -832,7 +828,6 @@ body > dialog button { margin-right: 8px; }
   .clerk-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .headline__accent { display: block; }
   .hear__bench { padding: .8rem .8rem .8rem 1.1rem; border-radius: 24px; }
-  .hear__field { grid-column: 1 / -1; }
   .hear__go { min-height: 2.9rem; padding-inline: 1.15rem .95rem; }
   .hear__result .decision { max-width: none; padding-inline: .5em; font-size: 1rem; white-space: nowrap; }
   /* In a large crowd nobody has room for a name plate. The names are in the text. */

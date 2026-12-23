@@ -9,7 +9,7 @@ one? Paste what you heard, from one line to a whole group chat, and Memory Court
 leads every voice back to its source. It runs in your browser, with no key, and
 nothing you paste is uploaded.
 
-<img src="docs/images/home.png" alt="The home page. A chat is pasted into its box, and the three who speak in it, Ana, Bo and an AI, sit behind the box. Red lines lead from the AI to Bo and from Bo to Ana, in red: three voices, one source. Below are six tiles, one for each thing the site does.">
+<img src="docs/images/home.png" alt="The home page. Its box shows an example chat, and the three who speak in it, Ana, Bo and an AI, sit behind the box. Red lines lead from the AI to Bo and from Bo to Ana, in red: three voices, one source. Below are six tiles, one for each thing the site does.">
 
 ## Try it
 
@@ -28,7 +28,7 @@ Only the optional [court clerk](#ask-the-clerk) needs a key, and it uses yours.
 
 ## What you can do
 
-- **Count your own sources.** Paste one line or a whole chat into the box on the home page. It shows who speaks, who got it from whom, and how many sources that leaves. It goes by rules, not by an AI, reads English and Chinese, and knows how WhatsApp, Telegram, Slack, Discord and WeChat lay out a copied chat. Rules miss things, so **Look closer** opens the [Count](https://aaaa255.github.io/memory-court/#/count) page, where you correct what it read or list everybody yourself. When someone hasn't said how they know, the page tells you whom to ask, and the count says "at most". When someone says something else, that answer gets its own count.
+- **Count your own sources.** Paste one line or a whole chat into the box on the home page, which shows an example until you click it. The box shows who speaks, who got it from whom, and how many sources that leaves. It goes by rules, not by an AI, reads English and Chinese, and knows how WhatsApp, Telegram, Slack, Discord and WeChat lay out a copied chat. Rules miss things, so **Look closer** opens the [Count](https://aaaa255.github.io/memory-court/#/count) page, where you correct what it read or list everybody yourself. When someone hasn't said how they know, the page tells you whom to ask, and the count says "at most". When someone says something else, such as another day, that answer gets its own count. The box only counts, so a question you type there goes to the clerk.
 - **Check two AI sites** on the [AI map](https://aaaa255.github.io/memory-court/#/web). When two sites give you the same answer, pick them there, and a line shows whether that may be one source: can one ask the other, or can both ask a third? The map covers every site in the challenge's [directory of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) and goes by the network files they publish, which say whom a site can ask, not whom it asked.
 
 <img src="docs/images/web.png" alt="The AI map, under the headline Two AIs agree. One source? A red arrow marked asks leads from the robot Spare Hours to the robot Deadline Desk, the red one, and a stamp says 1 source. Behind them, a small robot stands for each listed site, with lines between sites that can ask each other: 123 of 260 can ask another.">

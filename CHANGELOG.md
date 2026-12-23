@@ -4,7 +4,7 @@
 
 ### For visitors
 
-- The home page starts with a box for what the visitor heard. Paste one line or a whole chat, and whoever speaks in it sits down behind the box, with a line to whom they heard it from, while a stamp counts the sources. It reads English and Chinese by rules, without an AI or a key, and uploads nothing. Below the box, six tiles lead to everything the site does, and the header has the same entries.
+- The home page starts with a box for what the visitor heard. Paste one line or a whole chat, and whoever speaks in it sits down behind the box, with a line to whom they heard it from, while a stamp counts the sources. It reads English and Chinese by rules, without an AI or a key, and uploads nothing. Until the visitor clicks it, the box plays an example by itself. It only counts, so a question typed there goes to the clerk. Below the box, six tiles lead to everything the site does, and the header has the same entries.
 - The Count page counts the sources behind something the visitor heard. List who said it, people and AIs, and how each one knows, and lines lead every voice back to its source. Someone who hasn't said how they know is marked as the one to ask, and the count then says "at most". A different answer gets its own voices and its own count. The home page's box opens it with what it has read, and the visitor can correct that. What they list stays while they look at other pages or switch languages, and is not uploaded. Four examples show it at work.
 - When the clerk counts sources on the home or Count page, it draws them in the counter, and the visitor can correct them or undo it. The clerk can also read what the counter holds, and its help says that this goes to the visitor's AI provider.
 - The For agents page plays the three questions another site's agent can ask here, with the answers it gets, and gives the address to add to that agent.
@@ -29,6 +29,7 @@
 
 ### For contributors
 
+- `test/fixtures/talk.json` collects everyday chats in English and Chinese, with what the home page should read in each. A chat it misreads can be added there.
 - `node scripts/map-agent-web.mjs` reads the directory and every listed network file into `data/agent-web.json`. When most files cannot be read, it keeps the old map. `--places` only moves the sites on the picture.
 - `node scripts/draw-pictograms.mjs` draws the docs' pictures and the browser tab's icon from the page's own figures.
 - A judge that leaves out an empty `valueId` or `decision` no longer shows a split that is not there.

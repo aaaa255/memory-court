@@ -17,6 +17,7 @@ flowchart LR
 | Contribution | Time | Code | Where to work |
 | --- | --- | --- | --- |
 | Report a confusing verdict or bug | 5 minutes | No | Open an issue. Include the case, step, and judges if relevant. |
+| Report a chat the home page misreads | 5 minutes | No | Open an issue with a made-up chat like it, and what the page should read. To fix it, add that chat to `test/fixtures/talk.json` and change a rule in `src/agent/phrases.js`. |
 | Act as a second judge and review a case | 20 minutes | No | Read the proposed `cases/<id>/case.json` and leave review notes on its PR. |
 | Translate a case or the interface | 30 minutes | No | Add a language field in `cases/<id>/case.json` or edit the corresponding file in `src/ui/locales/`. |
 | [Write a case](docs/write-a-case.md) | 15–60 minutes | No, just JSON | Add `cases/<id>/case.json` and an entry in `cases/index.json`. |

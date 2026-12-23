@@ -30,7 +30,7 @@ export function homeView(copy, store, { count, openClerk }) {
   const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = h("canvas", { class: "home__rings", "aria-hidden": "true" });
   let echo = null;
-  const box = hearBox(copy, store, { motion, count, found: () => echo?.ring() });
+  const box = hearBox(copy, store, { motion, count, ask: openClerk, found: () => echo?.ring() });
   const element = h("div", { class: "page-width home" }, canvas,
     h("h1", { class: "headline" }, textParts(copy, "heroTitle", { accent: h("span", { class: "headline__accent" }, copy("heroAccent")) })),
     box.element,
@@ -39,7 +39,7 @@ export function homeView(copy, store, { count, openClerk }) {
         h("span", { class: "feature__picture", "aria-hidden": "true" }, picture()),
         h("span", { class: "feature__text" }, h("strong", {}, copy(name)), " ", h("span", {}, copy("do." + id))),
       ];
-      return h("li", {}, href ? h("a", { class: "feature", href }, parts) : h("button", { type: "button", class: "feature", on: { click: openClerk } }, parts));
+      return h("li", {}, href ? h("a", { class: "feature", href }, parts) : h("button", { type: "button", class: "feature", on: { click: () => openClerk() } }, parts));
     })));
   echo = startEcho(canvas, () => {
     const [seat, page] = [box.source(), canvas.getBoundingClientRect()];

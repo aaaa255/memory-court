@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { countSources, MAX_VOICES } from "../src/agent/counter.js";
-import { claimsFromTalk } from "../src/agent/talk.js";
+import { asksPage, claimsFromTalk } from "../src/agent/talk.js";
 import { locales } from "../src/ui/locales/index.js";
 
 // Who says it, and how each of them knows: "own", "< Ana" for hearing it from Ana, "@ page" for a source that is not
@@ -13,12 +14,40 @@ const count = ({ voices }) => {
   return [heard, (atMost ? "max " : "") + sources.length];
 };
 
+// What people write every day, with what the reader should make of it.
+const everyday = JSON.parse(await readFile(new URL("./fixtures/talk.json", import.meta.url), "utf8"));
+
+test("everyday replies are read for how their writer knows", () => {
+  // "-" stands for a reply that is no voice at all, and "!" for one that says the opposite.
+  for (const { first, by, knows: table } of everyday.replies) {
+    for (const [expected, replies] of Object.entries(table)) {
+      for (const reply of replies) {
+        const claims = claimsFromTalk(`${first}\n${by}: ${reply}`);
+        const at = claims.findIndex(({ voices }) => voices.some(({ name }) => name === by));
+        assert.equal(at < 0 ? "-" : (at > 0 ? "!" : "") + knows(claims[at].voices.find(({ name }) => name === by)), expected, reply);
+      }
+    }
+  }
+});
+
+test("everyday conversations are read for who says what, and who told them", () => {
+  for (const { talk, read: expected } of everyday.chats) assert.deepEqual(read(talk.join("\n")), expected, talk.join(" / "));
+});
+
+test("whoever asks something is told from whoever says something", () => {
+  for (const text of everyday.asks) {
+    assert.equal(asksPage(text), true, text);
+    assert.ok(claimsFromTalk(text).every(({ voices }) => voices.length === 0), text);
+  }
+  for (const text of ["", " ", ...everyday.states]) assert.equal(asksPage(text), false, text);
+});
+
 test("a statement without anybody in it is a claim for the visitor to fill in", () => {
   assert.deepEqual(claimsFromTalk(""), []);
   assert.deepEqual(claimsFromTalk(" \n "), []);
   assert.deepEqual(read("The library is closed today"), [["The library is closed today"]]);
   assert.deepEqual(read("图书馆今天闭馆"), [["图书馆今天闭馆"]]);
-  for (const text of ["Meeting at 10:15 tomorrow", "Note: the library is closed", "http://example.com", "The store is moving. Everyone says so."]) {
+  for (const text of ["Meeting at 10:15 tomorrow", "Note: the library is closed", "http://example.com", "https://example.com/a", "The store is moving. Everyone says so."]) {
     assert.deepEqual(read(text), [[text]], text);
   }
 });
@@ -55,8 +84,17 @@ test("nobody's way of knowing is guessed", () => {
 test("a link, a page and people who are not in the conversation are sources of their own", () => {
   assert.deepEqual(read("Ana: New rules start in May https://www.example.com/tax/new\nBo: https://example.com/tax says May"),
     [["New rules start in May", "Ana @ example.com", "Bo @ example.com"]]);
-  assert.deepEqual(read("妈妈：姥姥周二看病\n爸爸：你妈说周二\n姐姐：医院打电话来说是周三"), [["姥姥周二看病", "妈妈 ?", "爸爸 < 妈妈", "姐姐 @ 医院"]]);
+  assert.deepEqual(read("妈妈：姥姥周二看病\n爸爸：你妈说周二\n姐姐：医院打电话来说是周三"), [["姥姥周二看病", "妈妈 ?", "爸爸 < 妈妈"], ["是周三", "姐姐 @ 医院"]]);
   assert.deepEqual(count(claimsFromTalk("Reuters: Oil is up 3%\nBBC: Oil is up 3%, according to Reuters\nMy uncle: I read it on the BBC website")[0]), [3, "max 2"]);
+});
+
+test("an article and an AI's answer are read for whom they name", () => {
+  assert.deepEqual(read("The city will close the Harbor Bridge next month, officials said on Tuesday. According to the city's website, buses will take another route."),
+    [["The city will close the Harbor Bridge next month", "Officials ?", "The city's website own"]]);
+  assert.deepEqual(read("Bike sales rose 12% last year, according to a report by the Bike Council."), [["Bike sales rose 12% last year", "The Bike Council ?"]]);
+  assert.deepEqual(read("The deadline is January 11.\n\n- Devpost lists January 11\n- The organizer's blog says January 11\n- A Reddit thread mentions January 10"),
+    [["January 11", "Devpost ?", "The organizer's blog ?"], ["January 10", "A Reddit thread ?"]]);
+  assert.deepEqual(read("记者从市交通局获悉，海港大桥下月起封闭维修。"), [["海港大桥下月起封闭维修", "记者 @ 市交通局"]]);
 });
 
 test("whoever says the opposite gets a claim of their own, with everybody who repeats them", () => {

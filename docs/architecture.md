@@ -18,8 +18,9 @@
 | [Clerk reads and checks](../src/agent/court.js) | What each clerk tool reads, and the checks a change passes before the page moves. |
 | [Source weighing](../src/agent/weigh.js) | Turns reports a visitor describes into a one-question case for the judges. |
 | [Chat reader](../src/agent/talk.js) | Reads who says what, and who told them, out of a line or a pasted chat. It goes by rules, without an AI. |
+| [Turns of phrase](../src/agent/phrases.js) | Those rules, in English and Chinese: what says nothing, what asks, how somebody says they know, and when two people say different things. |
 | [Claims and voices](../src/agent/counter.js) | What the counter holds: counts its voices with the source weighing, and turns weighed reports into voices. |
-| [Home page's box](../src/ui/components/hear-box.js) | Takes what the visitor heard, seats whoever speaks in it behind the box, and counts as they type. |
+| [Home page's box](../src/ui/components/hear-box.js) | Shows an example, takes what the visitor heard, seats whoever speaks in it behind the box, and counts as they type. |
 | [Counter](../src/ui/components/source-counter.js) | Draws the Count page's counter and takes the visitor's changes. |
 | [For agents](../src/ui/views/agents.js) | Plays what another site's agent can ask here, with the answers it gets. |
 | [Figures](../src/ui/components/figures.js) | The people, robots, records and judges every page is drawn with. A red one is a source. |
@@ -54,18 +55,27 @@ same replay pipeline. An authored variant has its own checkable answers.
 ## From a chat to a count
 
 `claimsFromTalk()` reads what a visitor puts in the home page's box: who speaks,
-how each of them knows, and who says the opposite. It goes by rules, so it is
-instant and needs no key, and it leaves open what it cannot tell. **Look closer**
-hands the voices to the counter on the Count page, where the visitor fills in what
-is open, corrects the rest, or lists everybody by hand. Both hand the voices to
-`weighEvidence()`, the function behind the clerk's and other agent
-sites' `weigh_evidence`, so a count is the same wherever it is asked for. A voice
-that has not said how it knows may only repeat another, so the count is then an
-upper limit. Everything stays in the page's memory until the tab is closed or
+how each of them knows, and who says something else, such as another day. It goes
+by rules, so it is instant and needs no key, and it leaves open what it cannot
+tell. `test/fixtures/talk.json` holds everyday chats with what the rules should
+read in each. Rules still misread some chats, and any of those can be added there.
+
+**Look closer** hands the voices to the counter on the Count page, where the
+visitor fills in what is open, corrects the rest, or lists everybody by hand. Both
+hand the voices to `weighEvidence()`, the function behind the clerk's and other
+agent sites' `weigh_evidence`, so a count is the same wherever it is asked for. A
+voice that has not said how it knows may only repeat another, so the count is then
+an upper limit. Everything stays in the page's memory until the tab is closed or
 reloaded.
 
-The box is not the clerk's chat. Its field is named `search`, so that software which
-looks for a page's chat, such as the challenge's conformance check, passes it by.
+Until the visitor turns to the box, it shows an example, one message at a time. The
+example is only the field's placeholder, so it never counts as the visitor's text.
+
+The box is not the clerk's chat. When `asksPage()` finds that the visitor asks
+something, the clerk takes the seat behind the box, and the button opens its panel
+with the question in the field, for the visitor to send. The box's field is named
+`search`, so that software which looks for a page's chat, such as the challenge's
+conformance check, passes it by.
 
 ## The court clerk
 

@@ -108,13 +108,16 @@ function setClerkOpen(open, { focus = false } = {}) {
   }
 }
 
-// Opens the clerk where the visitor can paste their messages. Without a key the panel starts at the top, which says
-// how to connect one.
-function askClerk() {
+// Opens the clerk where the visitor can write to it. A question from the home page's box waits there for them to send
+// it. Without a key the panel starts at the top, which says how to connect one.
+function askClerk(question = "") {
   setClerkOpen(true, { focus: true });
   clerkLoad.then(clerk => {
     const engine = clerk?.AssistantMount.engine;
-    if (engine && !clerk.AssistantMount.needsKey(engine)) assistant.querySelector("#ns-input")?.focus();
+    const field = assistant.querySelector("#ns-input");
+    if (!engine || !field) return;
+    if (question) field.value = question;
+    if (!clerk.AssistantMount.needsKey(engine)) field.focus();
   });
 }
 

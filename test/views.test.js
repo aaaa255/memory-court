@@ -273,10 +273,11 @@ test("the whole map shows first, then the pair, and one button steps back and re
 });
 
 // The home page, with ways to type in its box, to press a button and to see who sits behind the box.
-function home(store, locale, check) {
+function home(store, locale, check, { motion = false, hidden = false } = {}) {
   const done = [];
-  onPage({ window: { matchMedia: () => ({ matches: true }) }, cancelAnimationFrame() {} }, () => {
-    const view = homeView(language(locale), store, { count: claims => done.push(claims), openClerk: () => done.push("clerk") });
+  onPage({ window: { matchMedia: () => ({ matches: !motion }), addEventListener() {} }, requestAnimationFrame() {}, cancelAnimationFrame() {} }, () => {
+    document.hidden = hidden;
+    const view = homeView(language(locale), store, { count: claims => done.push(claims), openClerk: (question = "") => done.push("clerk: " + question) });
     const { element, box } = view;
     check({
       element, done, store,
@@ -295,6 +296,11 @@ function home(store, locale, check) {
       // Each seat's name, with a star for a source and a question mark for a voice that does not say how it knows.
       seated: () => element.allNamed("seat").map(seat => seat.textContent.trim() + (seat.allNamed("is-source").length > 0 ? "*" : "") + (seat.find("seat__badge") ? "?" : "")),
       state: () => element.find("hear").getAttribute("data-state"),
+      look() {
+        document.hidden = false;
+        document.listeners.get("visibilitychange")();
+      },
+      hint: () => box.text.getAttribute("placeholder"),
       go: () => element.find("hear__go").textContent,
       pressed: () => element.find("tools").children.filter(node => node.getAttribute("aria-pressed") === "true").map(node => node.textContent),
     });
@@ -304,9 +310,8 @@ function home(store, locale, check) {
 
 test("the home page reads what the visitor heard as they type, and hands it to the counter", () => {
   home({}, "en", ({ type, key, send, sum, seated, state, go, done, press, store, element }) => {
-    assert.deepEqual([state(), sum(), go(), seated().length], ["empty", "", "Count", 9], "a crowd sits behind an empty box");
     type("The library is closed today");
-    assert.deepEqual([state(), sum(), go()], ["said", "", "Count"]);
+    assert.deepEqual([state(), sum(), go(), seated()], ["said", "Who told you?", "Count", ["?", "?", "?"]], "nobody is named yet");
     assert.equal(key("Enter"), true);
     assert.deepEqual(done.pop(), [{ text: "The library is closed today", voices: [] }]);
     assert.equal(key("Enter", { shiftKey: true }), false, "with Shift it begins a new line");
@@ -324,7 +329,48 @@ test("the home page reads what the visitor heard as they type, and hands it to t
     type(store.text + "!");
     assert.equal(element.find("hear__lines").children[0], lines, "nothing moves that did not change");
     press("Clear");
-    assert.deepEqual([state(), store.text, seated().length], ["empty", "", 9]);
+    assert.deepEqual([state(), store.text, sum(), go(), seated()], ["empty", "", "", "Count", ["?", "?", "?"]]);
+  });
+});
+
+test("an untouched box tells an example by itself, one message at a time", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const told = translate("en", "exampleTalk.library").split("\n");
+  const store = {};
+  home(store, "en", ({ state, hint, sum, seated, go, send, done }) => {
+    for (const [at, [count, seats]] of [["1 voice 1 source", ["Ana*", "?", "?"]], ["2 voices 1 source", ["Ana*", "Bo", "?"]], ["3 voices 1 source", ["Ana*", "Bo", "My AI"]]].entries()) {
+      assert.deepEqual([state(), hint(), sum(), seated()], ["example", told.slice(0, at + 1).join("\n"), count, seats]);
+      t.mock.timers.tick(1100);
+    }
+    t.mock.timers.tick(9000);
+    assert.deepEqual([sum(), go(), store.text], ["3 voices 1 source", "Paste yours", ""], "it stays, and is no text of the visitor's");
+    send();
+    assert.deepEqual([state(), hint(), sum(), go(), done], ["empty", "What did you hear? Paste it here.", "", "Count", []], "it makes room for theirs");
+  }, { motion: true });
+  home(store, "zh", ({ sum, seated }) => assert.deepEqual([sum(), seated()], ["听到 3 次 1 个来源", ["小王*", "小李", "我的 AI"]], "it plays once, and then stands there at once"), { motion: true });
+  home({}, "en", ({ state, sum }) => assert.deepEqual([state(), sum()], ["example", "3 voices 1 source"], "as it does for whoever asks for less motion"));
+  home({}, "en", ({ press, state, pressed }) => {
+    press("Exam");
+    t.mock.timers.tick(9000);
+    assert.deepEqual([state(), pressed()], ["read", ["Exam"]], "it stops for another example");
+  }, { motion: true });
+  home({}, "en", ({ sum, look }) => {
+    t.mock.timers.tick(9000);
+    assert.equal(sum(), "1 voice 1 source", "in a tab behind another it waits");
+    look();
+    t.mock.timers.tick(1100);
+    assert.equal(sum(), "2 voices 1 source");
+  }, { motion: true, hidden: true });
+});
+
+test("a question put in the box goes to the clerk", () => {
+  home({}, "en", ({ type, key, sum, seated, state, go, done }) => {
+    type("What can I ask here?");
+    assert.deepEqual([state(), sum(), go(), seated()], ["asks", "This box counts. The clerk answers.", "Ask the clerk", ["Clerk"]]);
+    key("Enter");
+    assert.deepEqual(done, ["clerk: What can I ask here?"]);
+    type("Ana: Is the library closed?\nBo: It's closed, I'm at the door");
+    assert.deepEqual([state(), seated()], ["read", ["Bo*"]], "a conversation with a question in it is still a conversation");
   });
 });
 
@@ -333,6 +379,8 @@ test("two sides of a matter sit apart on the home page, each with its own count"
     type("Ana: The concert is cancelled\nBo: No, it's not cancelled, I'm at the venue\nCy: Bo says it's on");
     assert.deepEqual(seated(), ["Ana?", "\u2260", "Bo*", "Cy"]);
     assert.equal(sum(), "1 voice 1 source \u2260 2 voices 1 source");
+    type("Ana: Dinner is at 6 pm\nBo: 7 pm\nCy: 8 pm, I was there");
+    assert.deepEqual(seated(), ["Ana?", "\u2260", "Bo?", "\u2260", "Cy*"], "and so do three");
   });
   home({}, "en", ({ element, type, sum, seated }) => {
     type("Eli: The pool is closed, it's on the city website\nFay: City website says it's closed");
@@ -363,7 +411,7 @@ test("the home page leads to everything the site does, and software that looks f
     const features = element.allNamed("feature");
     assert.deepEqual(features.map(node => node.getAttribute("href")), ["#/count", "#/web", "#/docket", "#/judges", null, "#/agents"]);
     press("Ask the clerk Let an AI count for you");
-    assert.equal(done.pop(), "clerk");
+    assert.equal(done.pop(), "clerk: ");
     // The conformance check takes a text area for a chat box, unless its name is one for something else.
     const field = element.find("hear__text");
     assert.equal(field.getAttribute("name"), "search");
